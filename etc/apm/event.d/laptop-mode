@@ -22,7 +22,7 @@
 
 set -e
 
-LMODE=/lib/udev/lmt-udev
+LMODE=/usr/sbin/laptop_mode
 
 [ -x "${LMODE}" ] || exit 0
 

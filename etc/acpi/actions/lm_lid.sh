@@ -1,6 +1,7 @@
-#! /bin/sh
+#!/bin/bash
 
-test -f /lib/udev/lmt-udev || exit 0
+test -f /usr/sbin/laptop_mode || exit 0
 
 # lid button pressed/released event handler
-/lib/udev/lmt-udev
+
+/usr/sbin/laptop_mode auto
