@@ -14,7 +14,9 @@ case $1 in
   start)
     echo -n "Initializing laptop mode..."
     touch /var/run/laptop-mode-enabled
-    /usr/sbin/laptop_mode auto > /dev/null
+    # Run it with "force" so that syslog.conf and hdparm settings
+    # are set correctly at system bootup.
+    /usr/sbin/laptop_mode auto force > /dev/null
     echo "done."
     exit 0
     ;;

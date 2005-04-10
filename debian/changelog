@@ -1,11 +1,18 @@
-laptop-mode-tools (1.04-1.1) unstable; urgency=low
+laptop-mode-tools (1.05-1) unstable; urgency=low
 
-  * NMU on request of maintainer.
-  * Temporarily add back default values of configuration variables, until
-    a better solution is found.
-  * Bump standards-version to 3.6.1 (no changes).
-
- -- Chris Hanson <cph@debian.org>  Fri, 12 Nov 2004 14:04:58 -0500
+  * New upstream version 1.05.
+  * (Closes: #294064) No longer fails when ACPI ac_adapter did not have a 
+    power state.
+  * (Closes: #271362) All power management daemons are now Recommended, as
+    a result of the addition of integration with pbbuttonsd and pmud.
+  * (Closes: #290441) Restart acpid after installing / uninstalling.
+  * (Closes: #291594) Integration with pbbuttonsd has changed, please
+    reopen bug if the problem persists.
+  * (Closes: #302550, #302571, #273386) Native pbbuttonsd and pmud integration.
+  * (Closes: #282291) READAHEAD default is now 3072 or 3MB.
+  * (Closes: #288128) Typos in config file fixed.
+  
+ -- Bart Samwel <bart@samwel.tk>  Sun, 10 Apr 2005 17:00:00 +0200
 
 laptop-mode-tools (1.04-1) unstable; urgency=medium
 

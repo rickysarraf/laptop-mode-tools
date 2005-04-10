@@ -1,0 +1,5 @@
+#! /bin/bash
+
+[ -x /usr/sbin/laptop_mode ] || exit 0
+
+/usr/sbin/laptop_mode auto

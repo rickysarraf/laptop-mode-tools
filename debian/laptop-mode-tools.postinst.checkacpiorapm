@@ -1,6 +1,8 @@
 #! /bin/sh
 
-if [ ! -f /proc/apm ] ; then
+# Watch out: we also check for the nonexistence of /proc/pmu because
+# some kernel versions emulate /proc/apm for PMU hardware.
+if [ ! -f /proc/apm -o -d /proc/pmu ] ; then
   APM_FOUND=0
 elif [ ! -f /usr/sbin/apmd] ; then
   echo APM support found in the kernel but apmd is not installed. Laptop mode
@@ -30,12 +32,15 @@ elif [ ! -f /sbin/pmud -a ! -f /sbin/pbbuttonsd ] ; then
   echo "/usr/sbin/laptop_mode auto".
   PMU_FOUND=1
 else
-  echo Warning: Laptop mode tools does not automatically install auto-starting of
-  echo laptop mode on PMU-based machines. You need to manually edit
-  echo /etc/power/pwrctl-local, and add a call to "/usr/sbin/laptop_mode auto"
-  echo in order to start it laptop mode automatically when the machine is running
-  echo on battery power.
   PMU_FOUND=1
+fi
+
+if [ $PMU_FOUND -ne 0 -a -f /etc/apm/event.d/laptop-mode ] ; then
+  # This is a HACK. We install the apm thing always but simply remove
+  # it afterwards. I haven't found out how to make dpkg install these
+  # things conditionally (like the install.sh does) unless I take them
+  # out of the package and install them manually in the postinst. :(
+  rm /etc/apm/event.d/laptop-mode
 fi
 
 if [ $APM_FOUND -eq 0 -a $ACPI_FOUND -eq 0 -a $PMU_FOUND=0 ] ; then

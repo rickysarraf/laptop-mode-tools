@@ -45,10 +45,13 @@ install: build
 	# Add here commands to install the package into debian/laptop-mode-tools.
 	mkdir -p $(DESTDIR)/etc/laptop-mode $(DESTDIR)/etc/acpi/events $(DESTDIR)/etc/acpi/actions
 	mkdir -p $(DESTDIR)/usr/sbin $(DESTDIR)/etc/apm/event.d
+	mkdir -p $(DESTDIR)/etc/power/scripts.d $(DESTDIR)/etc/power/event.d
 	install -m600 etc/laptop-mode/laptop-mode.conf $(DESTDIR)/etc/laptop-mode/laptop-mode.conf
 	install -m700 etc/acpi/actions/* $(DESTDIR)/etc/acpi/actions
 	install -m600 etc/acpi/events/* $(DESTDIR)/etc/acpi/events
 	install -m700 etc/apm/event.d/* $(DESTDIR)/etc/apm/event.d
+	install -m700 etc/power/scripts.d/* $(DESTDIR)/etc/power/scripts.d
+	install -m700 etc/power/event.d/* $(DESTDIR)/etc/power/event.d
 	install -m700 usr/sbin/laptop_mode $(DESTDIR)/usr/sbin
 	install -m700 usr/sbin/lm-syslog-setup $(DESTDIR)/usr/sbin
 

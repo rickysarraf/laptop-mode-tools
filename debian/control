@@ -3,13 +3,12 @@ Section: utils
 Priority: optional
 Maintainer: Bart Samwel <bart@samwel.tk>
 Build-Depends: debhelper (>= 4.0.0)
-Standards-Version: 3.6.1
+Standards-Version: 3.6.0
 
 Package: laptop-mode-tools
 Architecture: all
 Depends: powermgmt-base
-Recommends: acpid, apmd, hdparm
-Suggests: pmud, pbbuttonsd
+Recommends: acpid, apmd, hdparm, pbbuttonsd, pmud
 Conflicts: noflushd
 Description: Userland scripts to control "laptop mode"
  Laptop mode is a Linux kernel feature that allows your

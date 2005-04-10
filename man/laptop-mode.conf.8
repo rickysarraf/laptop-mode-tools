@@ -13,9 +13,12 @@ The syntax of options is OPTION=value. The following settings are available in l
 The maximum number of seconds that modified files can stay in memory without being written. 
 (This is also the maximum number of seconds worth of data that you can lose when power runs out.) 
 .IP "	  \fBMINIMUM_BATTERY_MINUTES\fP         " 10 
-The minimum number of battery minutes that you want to have available while your laptop is in 
-laptop mode. When the number of minutes goes below this value, laptop mode is automatically  
-disabled. 
+.IP "	  \fBMINIMUM_BATTERY_CHARGE_MAH\fP         " 10 
+.IP "	  \fBMINIMUM_BATTERY_CHARGE_MWH\fP         " 10 
+The minimum number of battery minutes, charge (in mAh) or charge (in mWh)
+that you want to have available while your laptop is in 
+laptop mode. When the number of minutes/mAhs/mWhs goes below this value,
+laptop mode is automatically disabled. 
  
 .IP "	  \fBLM_SECONDS_BEFORE_SYNC\fP         " 10 
 The number of seconds that laptop mode waits after the disk goes idle before it starts 
@@ -37,7 +40,8 @@ This option is only supported on ACPI.
 The number of kilobytes to "read ahead" on your hard disks. Reading ahead means that 
 whenever some data is read from disk, the data which is most likely to be accessed next is  
 read as well, ahead of time. This then saves a hard disk spinup when the data is actually 
-needed, because the data is then already in memory. 
+needed, because the data is then already in memory. Don't set this value too
+high, because the readahead applies to all files that are read!
  
 .IP "	  \fBDO_REMOUNTS\fP         " 10 
 When this option is enabled (value 1), laptop mode 
@@ -46,7 +50,15 @@ mode is enabled, with options approriate for laptop
 mode. Disable this (value 0) 
 if you do not want laptop-mode to automatically 
 remount your filesystems. 
- 
+
+.IP "	  \fBREMOUNT_PARTITIONS\fP         " 10 
+This option specifies the partitions that should be remounted
+with different commit intervals and optionally with noatime
+when laptop mode is active. Separate the partitions by spaces.
+The default value is "", which means "autodetect". Autodetection
+simply remounts only the partitions on the hard drives specified
+in the HD option.
+
 .IP "	  \fBDO_REMOUNT_NOATIME\fP         " 10 
 When this option is enabled (value 1), 
 laptop mode automatically remounts your filesystems 
@@ -153,12 +165,18 @@ SYSLOG_CONF configuration option) to the appropriate
 configuration file specified by either AC_SYSLOG_WITH_LM 
 (for AC-power-with-laptop-mode), AC_SYSLOG_WITH0UT_LM 
 (for AC-power-without-laptop-mode) or BATT_SYSLOG (for 
-battery power). 
+battery power). Please use
+.PP
+lm-syslog-setup(8)
+to set up the filesystem, and read the
+.PP
+lm-syslog-setup(8)
+page for more information.
  
 .IP "	  \fBAC_SYSLOG_WITH_LM\fP 	" 10 
 This option specifies the path to the configuration file for 
 syslogd which is to be used when AC power is present but when 
-laptop mode is ENABLEED. 
+laptop mode is ENABLED. 
  
 .IP "	  \fBAC_SYSLOG_WITHOUT_LM\fP 	" 10 
 This option specifies the path to the configuration file for 
@@ -173,12 +191,21 @@ syslogd which is to be used when AC power is not present.
 This option specifies the path to syslog.conf. Normally this 
 is set to something like /etc/syslog.conf, but it has been 
 made configurable because it may be different on some distributions. 
- 
+
+.IP "	  \fBSYSLOG_SIGNAL_PROGRAM\fP 	" 10 
+This option specifies the program that is to be signalled when
+the syslog.conf has been modified. By default this is set to
+"syslogd". Please note: the signal sent to the process is SIGHUP,
+which works for syslogd but not necessarily for replacement 
+logging packages.
+
 .SH "SEE ALSO" 
 .PP 
-laptop_mode(8). 
+laptop_mode(8).
+.PP
+lm-syslog-setup(8).
 .PP 
-hdparm(8). 
+hdparm(8).
 .SH "AUTHOR" 
 .PP 
 This manual page was written by Bart Samwel (bart@samwel.tk).  Permission is 
