@@ -21,7 +21,7 @@ case $1 in
     exit 0
     ;;
 
-  restart|reload|force-reload)
+  restart|reload)
     set -e
     echo -n "Restarting laptop mode..."
     $0 stop > /dev/null
@@ -29,6 +29,16 @@ case $1 in
     echo "done."
     exit 0
     ;;
+
+  force-reload)
+    set -e
+    echo -n "Restarting laptop mode forcefully..."
+    /usr/sbin/laptop_mode stop force > /dev/null
+    /usr/sbin/laptop_mode start force > /dev/null
+    echo "done."
+    exit 0
+    ;;
+    
   stop)
     echo -n "Stopping laptop mode..."
     rm -f /var/run/laptop-mode-enabled
@@ -39,8 +49,16 @@ case $1 in
     echo "done."
     exit 0
     ;;
+
+  status)
+    echo "Laptop mode status:"
+    echo
+    /usr/sbin/laptop_mode status
+    exit 0
+    ;;
+    
   *)
-      echo "Usage: $0 {stop|start|restart|reload|force-reload}" >&2
+      echo "Usage: $0 {stop|start|restart|reload|force-reload|status}" >&2
       exit 1
     ;;
 esac

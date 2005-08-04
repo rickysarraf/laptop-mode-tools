@@ -5,93 +5,204 @@ laptop-mode.conf \- Configuration file for the laptop-mode-tools and the
 .SH "DESCRIPTION" 
 .PP 
 This manual page documents the options that can be set in the laptop-mode.conf configuration file. 
-For a description of what laptop mode does, see the laptop_mode(8) manpage. 
+For a description of what laptop mode does, see the laptop_mode(8) manpage.
+
 .SH "SETTINGS" 
 .PP 
-The syntax of options is OPTION=value. The following settings are available in laptop-mode.conf: 
-.IP "	  \fBMAX_AGE\fP         " 10 
-The maximum number of seconds that modified files can stay in memory without being written. 
-(This is also the maximum number of seconds worth of data that you can lose when power runs out.) 
+The syntax of options is OPTION=value. There are some groups of options that specify values depending
+on power state and laptop mode is enabled. These use the prefix "LM_" to indicate that a value is
+used only when laptop mode is enabled, "NOLM_" to indicate the opposite, "AC_" to indicate that a value
+is used only when the system is running on AC power, and "BATT_" to indicate that a value is used
+only when the system is running on batteries. Settings are prefixed with a combination of an optional
+LM_/NOLM_ prefix and an optional AC_/BATT_. For instance, the combination LM_AC_ means "when the system
+is in laptop mode and on AC power". (Note that this situation happens only if ENABLE_LAPTOP_MODE_ALWAYS is
+enabled!) If one of the prefixes (either LM_/NOLM_ or AC_/BATT_)
+is missing, then the value is used independently of the state of laptop mode or AC power,
+respectively. Options that start with "CONTROL_" are boolean settings that determine whether laptop
+mode tools is allowed to control a certain aspect of your system. Boolean settings always expect "0"
+to indicate the false (negative/no/disabled) value, and "1" to indicate the true (positive/yes/enabled)
+value.
+
+.PP
+The following settings are available in laptop-mode.conf: 
+
+.IP "     \fVERBOSE_OUTPUT\fP          " 10
+Set this to 1 if you want to see a lot of output when you start/stop laptop mode, and to 0 if you
+don't want this. Useful for debugging purposes.
+
+.IP "	  \fBENABLE_LAPTOP_MODE_ALWAYS\fP         " 10 
+When this option is enabled, laptop mode will be activated always instead of only when the 
+system is working on batteries. Note that if the system service laptop-mode is not started,
+then laptop mode will never be started, even if this option is enabled. 
+ 
+ .IP "	  \fBENABLE_LAPTOP_MODE_WHEN_LID_CLOSED\fP         " 10 
+When this option is enabled, laptop mode will be activated when the laptop's lid is 
+closed, even if the system is not working on batteries. Note that if the system service laptop-mode 
+is not started, then laptop mode will never be started, even if this option is enabled. 
+This feature is only supported on ACPI. 
+ 
 .IP "	  \fBMINIMUM_BATTERY_MINUTES\fP         " 10 
 .IP "	  \fBMINIMUM_BATTERY_CHARGE_MAH\fP         " 10 
 .IP "	  \fBMINIMUM_BATTERY_CHARGE_MWH\fP         " 10 
 The minimum number of battery minutes, charge (in mAh) or charge (in mWh)
 that you want to have available while your laptop is in 
 laptop mode. When the number of minutes/mAhs/mWhs goes below this value,
-laptop mode is automatically disabled. 
+laptop mode is automatically disabled. Note that some batteries do not
+report a discharge rate, which means that MINIMUM_BATTERY_MINUTES has no
+effect for these batteries.
  
-.IP "	  \fBLM_SECONDS_BEFORE_SYNC\fP         " 10 
-The number of seconds that laptop mode waits after the disk goes idle before it starts 
-a full sync. This should always be less than your hard disk idle timeout, 
-because otherwise you'll have a sync directly after your drive spins down. 
+.IP "	  \fBHD\fP         " 10 
+The hard drives which laptop mode should operate upon. If you have multiple hard drives, you
+should list them all in this option, separated by spaces, for example: "/dev/hda /dev/hdb".
+
+.IP "	  \fBPARTITIONS\fP         " 10 
+This option specifies the partitions or mount points that
+laptop mode should operate upon. Separate the partitions or mount points by spaces.
+You can include the entry "auto" to stand for the partitions on the hard drives specified
+in the HD option.
  
-.IP "	  \fBLAPTOP_MODE_ALWAYS_ON\fP         " 10 
-By enabling this option (value 1), laptop mode will be activated always instead of only when the 
-system is working on batteries. Disable this option using value 0. Note that if the service /etc/init.d/laptop-mode is not started, then laptop mode will never be started, even if this option is set to 1. 
+.IP "	  \fBLM_BATT_MAX_LOST_WORK_SECONDS\fP         " 10 
+.IP "	  \fBLM_AC_MAX_LOST_WORK_SECONDS\fP         " 10 
+.IP "	  \fBNOLM_MAX_LOST_WORK_SECONDS\fP         " 10 
+The maximum number of seconds worth of data that you can lose when power runs out or when the
+computer crashes. This is the maximum number of seconds that laptop mode will keep modified data
+in memory without being written to disk.
  
-.IP "	  \fBLM_WHEN_LID_CLOSED\fP         " 10 
-By enabling this option (value 1), laptop mode will be activated when the laptop's lid is 
-closed, even if the system is not working on batteries. 
-Disable this option using value 0. Note that if the service /etc/init.d/laptop-mode 
-is not started, then laptop mode will never be started, even if this option is set to 1. 
-This option is only supported on ACPI. 
- 
-.IP "	  \fBREADAHEAD\fP         " 10 
+.IP "	  \fBCONTROL_READAHEAD\fP         " 10 
+When this option is enabled, laptop mode tools controls the readahead on the filesystems
+it works upon.
+
+.IP "	  \fBLM_READAHEAD\fP         " 10 
+.IP "	  \fBNOLM_READAHEAD\fP         " 10 
 The number of kilobytes to "read ahead" on your hard disks. Reading ahead means that 
 whenever some data is read from disk, the data which is most likely to be accessed next is  
 read as well, ahead of time. This then saves a hard disk spinup when the data is actually 
 needed, because the data is then already in memory. Don't set this value too
 high, because the readahead applies to all files that are read!
- 
-.IP "	  \fBDO_REMOUNTS\fP         " 10 
-When this option is enabled (value 1), laptop mode 
-automatically remounts your filesystems when laptop 
-mode is enabled, with options approriate for laptop 
-mode. Disable this (value 0) 
-if you do not want laptop-mode to automatically 
-remount your filesystems. 
 
-.IP "	  \fBREMOUNT_PARTITIONS\fP         " 10 
-This option specifies the partitions that should be remounted
-with different commit intervals and optionally with noatime
-when laptop mode is active. Separate the partitions by spaces.
-The default value is "", which means "autodetect". Autodetection
-simply remounts only the partitions on the hard drives specified
-in the HD option.
+.IP "	  \fBCONTROL_NOATIME\fP         " 10 
+When this option is enabled, laptop mode tools places the "noatime" option in the mount options
+of your filesystems when laptop mode is active. This option has the effect of disabling 
+access time logging on files, which may save some disk activity. If you use programs that depend
+on access times (e.g., mutt), then you should disable this option. 
 
-.IP "	  \fBDO_REMOUNT_NOATIME\fP         " 10 
-When this option is enabled (value 1), 
-laptop mode automatically remounts your filesystems 
-with the "noatime" flag when laptop mode is 
-enabled. This option has the effect of disabling 
-access time logging on files. If you use programs 
-that depend on access times (e.g., mutt), then you 
-should set this option to 0. 
+.IP "	  \fBCONTROL_HD_IDLE_TIMEOUT\fP         " 10 
+When this option is enabled, laptop mode tools adjusts your hard drives' idle timeouts, i.e.,
+the time of inactivity before they spin down.
+
+.IP "	  \fBLM_AC_HD_IDLE_TIMEOUT\fP 	" 10 
+.IP "	  \fBLM_BATT_HD_IDLE_TIMEOUT\fP 	" 10 
+.IP "	  \fBNOLM_HD_IDLE_TIMEOUT\fP         " 10 
+These settings control the idle timeout for your hard drives.
+The legal values for these options can be found in the hdparm(8) manual page, 
+in the documentation of the \fB-S\fP option. 
+
+.IP "	  \fBCONTROL_HD_POWERMGMT\fP         " 10 
+When this option is enabled, laptop mode tools adjusts your hard drives' power management settings.
+
+.IP "	  \fBBATT_HD_POWERMGMT\fP 	" 10 
+.IP "	  \fBLM_AC_HD_POWERMGMT\fP 	" 10 
+.IP "	  \fBNOLM_AC_HD_POWERMGMT\fP         " 10 
+These values specify the power management level for your hard drives.
+The legal values for these options can be found in the hdparm(8) manual page, 
+in the documentation of the \fB-B\fP option.
+
+.IP "     \fBCONTROL_HD_WRITECACHE\fP" 10
+When this option is enabled, laptop mode tools controls your hard drives' write cache settings.
+
+.IP "     \fBNOLM_AC_HD_WRITECACHE\fP" 10
+.IP "     \fBNOLM_BATT_HD_WRITECACHE\fP" 10
+.IP "     \fBLM_HD_WRITECACHE\fP" 10
+These options specify whether the write caches should be enabled for your hard drives.
+
+.IP "	  \fBACPI_WITHOUT_AC_EVENTS\fP         " 10 
+Enable this option if you have a laptop with a buggy ACPI implementation 
+that doesn't send out AC adapter events. Enabling this option will 
+make laptop mode check the AC adapter state whenever the battery 
+state changes, which achieves just about the same effect as responding 
+to AC adapter events.
+
+.IP "	  \fBCONTROL_CPU_MAXFREQ\fP         " 10 
+When this option is enabled, laptop mode tools controls your CPU's maximum frequency.
+This option is currently only supported on 2.6 kernels. 
  
-.IP "	  \fBDIRTY_RATIO\fP         " 10 
-The percentage of system memory that is allowed to contain 
-unwritten modified data when laptop mode is active. 
+.IP "	  \fBBATT_CPU_MAXFREQ\fP         " 10
+.IP "     \fBLM_AC_CPU_MAXFREQ\fP   " 10
+.IP "     \fBNOLM_AC_CPU_MAXFREQ\fP" 10
+These options specify the maximum frequency for the CPU in the various power states.
+You can change it to any value listed in /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_frequencies. In
+addition, you can use "fastest" and "slowest".
+
+ .IP "	  \fBCONTROL_SYSLOG_CONF\fP         " 10 
+When this option is enabled, laptop mode tools controls /etc/syslog.conf as a symlink. It will
+point /etc/syslog.conf (or the path specified by the SYSLOG_CONF configuration option) to the appropriate 
+configuration file. Please use \fBlm-syslog-setup(8)\fP to set up the filesystem, and read the \fBlm-syslog-setup(8)\fP
+manual page for more information.
  
-.IP "	  \fBDIRTY_BACKGROUND_RATIO\fP         " 10 
-The percentage of system memory that is allowed to contain 
-unwritten modified data when laptop mode is active and when 
-the DIRTY_RATIO barrier has been crossed. 
-The effect of this option is that when more than DIRTY_RATIO 
-percent of memory contains modified data, the system will 
-synchronously write back data until only DIRTY_BACKGROUND_RATIO 
+.IP "	  \fBLM_AC_SYSLOG_CONF\fP 	" 10 
+.IP "	  \fBNOLM_AC_SYSLOG_CONF\fP 	" 10 
+.IP "	  \fBBATT_SYSLOG_CONF\fP 	" 10 
+These options specify the path to the configuration file for syslogd which is to be used. 
+ 
+ .IP "	  \fBSYSLOG_CONF_SIGNAL_PROGRAM\fP 	" 10 
+This option specifies the program that is to be signalled when
+the syslog.conf has been modified. By default this is set to
+"syslogd". Please note: the signal sent to the process is SIGHUP,
+which works for syslogd but not necessarily for replacement 
+logging packages.
+ 
+.IP "	  \fBSYSLOG_CONF\fP 	" 10 
+This option specifies the path to the syslog.conf config file which is to be controlled as a symlink by laptop mode tools.
+
+.IP "	  \fBCONTROL_MOUNT_OPTIONS\fP         " 10 
+When this option is enabled, laptop mode tools is allowed to control the mount options for your filesystems.
+Disabling this will break CONTROL_NOATIME, but it will most probably also break laptop mode itself, as changes
+to the mount options are crucial for achieving spun-down hard drives.
+
+
+.IP "	  \fBLM_DIRTY_RATIO\fP         " 10 
+.IP "	  \fBNOLM_DIRTY_RATIO\fP         " 10 
+This option specifies the percentage of system memory that is allowed to contain unwritten modified data when
+laptop mode is active. 
+ 
+.IP "	  \fBLM_DIRTY_BACKGROUND_RATIO\fP         " 10 
+.IP "	  \fBNOLM_DIRTY_BACKGROUND_RATIO\fP         " 10 
+This option specifies the percentage of system memory that is allowed to contain unwritten modified data after
+the DIRTY_RATIO barrier has been crossed. The effect of this option is that when more than DIRTY_RATIO 
+percent of memory contains modified data, the system will synchronously write back data until only DIRTY_BACKGROUND_RATIO 
 percent of memory contains modified data. 
- 
-.IP "	  \fBDEF_AGE\fP 	" 10 
+
 .IP "	  \fBDEF_UPDATE\fP 	" 10 
-.IP "	  \fBDEF_DIRTY_BACKGROUND_RATIO\fP 	" 10 
-.IP "	  \fBDEF_DIRTY_RATIO\fP 	" 10 
 .IP "	  \fBDEF_XFS_AGE_BUFFER\fP 	" 10 
 .IP "	  \fBDEF_XFS_SYNC_INTERVAL\fP 	" 10 
 .IP "	  \fBDEF_XFS_BUFD_INTERVAL\fP         " 10 
-These options contain the default (non-laptop-mode) values for 
-some kernel options that are modified when laptop mode is active. 
-You do not normally need to change these, they are derived from 
-the normal kernel defaults. 
+These options contain the default (non-laptop-mode) values for some kernel options that are modified
+when laptop mode is active. You do not normally need to change these, they represent the normal kernel
+defaults. 
+
+.IP "	  \fBXFS_HZ\fP 	" 10 
+This option specifies the number of units in a second that is utilized by a 2.4 kernel. If you run a 2.4
+kernel with an XFS filesystem on non-Intel hardware, you need to change this option to reflect the kernel
+"ticks per second" value, which is the kernel variable HZ. Unfortunately this is not exposed anywhere, so
+you'll have to specify it manually.
+
+.IP "	  \fBLM_SECONDS_BEFORE_SYNC\fP         " 10 
+The number of seconds that laptop mode waits after the disk goes idle before it starts 
+a full sync. This should always be less than your hard disk idle timeout, because otherwise you'll have a sync
+directly after your drive spins down. Two seconds is usually a good value for this option.
+ 
+
+
+ 
+ 
+
+
+
+
+ 
+
+ 
+
  
 .IP "	  \fBXFS_HZ\fP         " 10 
 This option expresses the unit of the XFS tuning parameters. The 
@@ -102,102 +213,17 @@ so for these kernels you do not need to modify this value. Also, on 2.4
 kernels the value of HZ is 100 for the most common architectures, so 
 you need only change this value if you use a less common architecture. 
  
-.IP "	  \fBDO_CPU\fP         " 10 
-This option enables automatic CPU frequency scaling when laptop mode 
-is active. Set this option to 1 to enable, or to 0 to disable automatic 
-frequency scaling. This option is currently only 
-supported on 2.6 kernels. 
- 
-.IP "	  \fBCPU_MAXFREQ\fP         " 10 
-The frequency to scale the CPU to when laptop mode is active. 
-You can change it to any value listed in 
-/sys/devices/system/cpu/cpu0/cpufreq/scaling_available_frequencies. 
- 
-.IP "	  \fBAC_HD_WITH_LM\fP 	" 10 
-.IP "	  \fBAC_HD_WITHOUT_LM\fP 	" 10 
-.IP "	  \fBBATT_HD\fP         " 10 
-These values set the idle timeouts for your hard drives when on battery 
-power (BATT_HD), when on AC power with laptop mode enabled (AC_HD_WITH_LM) 
-and when on AC power with laptop mode disabled (AC_HD_WITHOUT_LM). Note that 
-the AC_HD_WITH_LM option is used when LAPTOP_MODE_ALWAYS_ON is set to 1. 
-The legal values for these options can be found in the hdparm(8) manual page, 
-in the documentation of the \fB-S\fP option. 
- 
-.IP "	  \fBHD\fP         " 10 
-The hard drives for which laptop mode should adjust the idle timeouts and 
-power management settings. 
-If you have multiple hard drives, you should list them all in this option, 
-separated by spaces, for example: "/dev/hda /dev/hdb". 
- 
-.IP "	  \fBDO_HD\fP         " 10 
-This option enables/disables the setting of idle timeouts. 
-Set to 1 to enable, or to 0 to disable. 
- 
-.IP "	  \fBAC_HDPARM_POWERMGMT_WITH_LM\fP 	" 10 
-.IP "	  \fBAC_HDPARM_POWERMGMT_WITHOUT_LM\fP 	" 10 
-.IP "	  \fBBATT_HDPARM_POWERMGMT\fP         " 10 
-These values set the power management level for your hard drives when on battery 
-power (BATT_HDPARM_POWERMGMT), when on AC power with laptop mode enabled 
-(AC_HDPARM_POWERMGMT_WITH_LM) 
-and when on AC power with laptop mode disabled (AC_HDPARM_POWERMGMT_WITHOUT_LM). Note that 
-the AC_HDPARM_POWERMGMT_WITH_LM option is used when LAPTOP_MODE_ALWAYS_ON is set to 1. 
-The legal values for these options can be found in the hdparm(8) manual page, 
-in the documentation of the \fB-B\fP option. The default for 
-AC_HDPARM_POWERMGMT_WITHOUT_LM is 255 (maximum performance), and the default 
-for both other options is 1 (minimum power). 
- 
-.IP "	  \fBDO_HDPARM_POWERMGMT\fP         " 10 
-This option enables/disables the changing of hard drive power management settings. 
-Value 0 means disabled, 1 means enabled.  
- 
-.IP "	  \fBACPI_WITHOUT_AC_EVENTS\fP         " 10 
-Set this option to 1 if you have a laptop with a buggy ACPI implementation 
-that doesn't send out AC adapter events, and to 0 otherwise. Enabling this option will 
-make laptop mode check the AC adapter state whenever the battery 
-state changes, which achieves just about the same effect as responding 
-to AC adapter events.. 
- 
-.IP "	  \fBDO_SYSLOG\fP         " 10 
-This option enables/disables the modification of the 
-/etc/syslog.conf symlink. When enabled, laptop mode will 
-point /etc/syslog.conf (or the path specified by the 
-SYSLOG_CONF configuration option) to the appropriate 
-configuration file specified by either AC_SYSLOG_WITH_LM 
-(for AC-power-with-laptop-mode), AC_SYSLOG_WITH0UT_LM 
-(for AC-power-without-laptop-mode) or BATT_SYSLOG (for 
-battery power). Please use
-.PP
-lm-syslog-setup(8)
-to set up the filesystem, and read the
-.PP
-lm-syslog-setup(8)
-page for more information.
- 
-.IP "	  \fBAC_SYSLOG_WITH_LM\fP 	" 10 
-This option specifies the path to the configuration file for 
-syslogd which is to be used when AC power is present but when 
-laptop mode is ENABLED. 
- 
-.IP "	  \fBAC_SYSLOG_WITHOUT_LM\fP 	" 10 
-This option specifies the path to the configuration file for 
-syslogd which is to be used when AC power is present but when 
-laptop mode is NOT ENABLED. 
- 
-.IP "	  \fBBATT_SYSLOG\fP 	" 10 
-This option specifies the path to the configuration file for 
-syslogd which is to be used when AC power is not present. 
- 
-.IP "	  \fBSYSLOG_CONF\fP 	" 10 
-This option specifies the path to syslog.conf. Normally this 
-is set to something like /etc/syslog.conf, but it has been 
-made configurable because it may be different on some distributions. 
 
-.IP "	  \fBSYSLOG_SIGNAL_PROGRAM\fP 	" 10 
-This option specifies the program that is to be signalled when
-the syslog.conf has been modified. By default this is set to
-"syslogd". Please note: the signal sent to the process is SIGHUP,
-which works for syslogd but not necessarily for replacement 
-logging packages.
+ 
+
+ 
+
+ 
+
+
+
+
+
 
 .SH "SEE ALSO" 
 .PP 

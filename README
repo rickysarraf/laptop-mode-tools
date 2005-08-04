@@ -212,14 +212,76 @@ History
 		         high readahead caused the system cache to be
 			 flushed by too-large readaheads on other files.
 
+1.06	28 Jul 2005	* Integration with pbbuttonsd that listens to the
+			  user's power profile (thanks to Matthias Grimm).
+			* "status" command for laptop_mode, displays all
+			  kinds of useful stuff. Also supported by the
+			  init script, as is standard in Fedora/RH.
+			* Added option DO_WRITECACHE to enable laptop mode
+			  tools control over write caching, and settings 
+			  BATT_WRITECACHE, AC_WRITECACHE_WITH_LM and
+			  AC_WRITECACHE_WITHOUT_LM to set the write caching
+			  off or on depending on the power and laptop mode
+			  state. This is ENABLED by default -- it always
+			  sets write caching off when you are on laptop mode.
+			* Support fstypes in fstab with fallbacks, e.g. "ext3,ext2".
+			* Allow REMOUNT_PARTITIONS to contain mount points
+			  as well as devices.
+			* Add "auto" keyword to REMOUNT_PARTITIONS, as a
+			  way to indicate "all the default partitions".
+			* Split CPU_MAXFREQ option into BATT_CPU_MAXFREQ,
+			  AC_CPU_MAXFREQ_WITH_LM, AC_CPU_MAXFREQ_WITHOUT_LM.
+			  (The CPU_MAXFREQ setting is now interpreted as
+			  BATT_CPU_MAXFREQ.)
+			* Support "fastest" in CPU_MAXFREQ options, for use
+			  in AC_CPU_MAXFREQ_WITHOUT_LM.
+			* Adjust syslog and HD settings even when basic
+			  laptop mode status does not change. Previous
+			  versions bailed out, but this meant that the
+			  AC_*_WITH_LM versus BATT_* options were not
+			  actually applied!
+			* Add "--version" option for laptop_mode.
+			* Added BIG FAT WARNING when root filesystem is
+			  ext3 and doesn't support mount option. This
+			  happens when the rootfs is mounted as ext2
+			  at boot because of a missing ext3 module, and
+			  there is no way to find out the actual rootfstype
+			  later, so if you get this error you might be
+			  running without journaling!
+			* Support for multiple CPUs for frequency scaling
+			  (in preparation for multicore laptop processors.)
+			* Support /etc/default/laptop-mode, with option
+			  ENABLE_LAPTOP_MODE="yes"/"no". This is for
+			  backward compatibility with the Ubuntu "laptop-mode"
+			  package.
+			* Add VERBOSE configuration setting, for debugging
+			  purposes.. Laptop mode tools will log everything 
+			  it does when you enable this option.
+			* Detect if a drive is not a CD/DVD player before
+			  setting spindown timeouts on it. This gets rid
+			  of "command not supported" errors in kernel
+			  logs.
+			* Include /dev/sda etc. in HD, because those are
+			  the device names Linux gives to SATA drives.
+			  
+1.07	29 Jul 2005	* Fixed typo in 1.06 that broke basically everything.
+			* Major cleanup of config. All the old settings should
+			  keep working, but I recommend that you start with a
+			  fresh config if you can, i.e., if you haven't got too
+			  many personal changes.
+			* Allow configuration of readahead when laptop mode is
+			  disabled, using config variable NOLM_READAHEAD.
+
+1.08    04 Aug 2005     * Fixed typo in lm_battery.sh and lm-syslog-setup that
+                          caused infinite recursion.
+
 References
 ----------
-
-The laptop mode website.
-
-  http://www.xs4all.nl/~bsamwel/laptop_mode
 
 The laptop mode tools website.
 
   http://www.xs4all.nl/~bsamwel/laptop_mode/tools
 
+The laptop mode website.
+
+  http://www.xs4all.nl/~bsamwel/laptop_mode

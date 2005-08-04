@@ -1,86 +1,256 @@
 #!/bin/bash
 
-# start or stop laptop_mode, best run by a power management daemon when
-# ac gets connected/disconnected from a laptop
+# Script to start or stop laptop_mode.
 #
-# install as /usr/sbin/laptop_mode
+# This script is a part of Laptop Mode Tools. If you are running a power management daemon,
+# this script will be automatically called on power state change.
 #
-# Contributors to this script:   Kiko Piris
-#				 Bart Samwel
+# Configure laptop mode tools in /etc/laptop-mode/laptop-mode.conf.
+#
+# Maintainer: Bart Samwel (bart@samwel.tk)
+#
+# Contributors to this script:   Bart Samwel
+#				 Kiko Piris
 #				 Micha Feigin
 #				 Andrew Morton
 #				 Herve Eychenne
 #				 Dax Kelson
 #
-# Original Linux 2.4 version by: Jens Axboe
+# Based on a script for Linux 2.4 written by Jens Axboe
 
 #############################################################################
 
-if [ "$1" == "defaults" ] ; then
-	# This special option is used from multiple scripts to set the config defaults.
-	MAX_AGE=600
-	MINIMUM_BATTERY_MINUTES=7
-	LM_SECONDS_BEFORE_SYNC=2
-	LAPTOP_MODE_ALWAYS_ON=0
-	LM_WHEN_LID_CLOSED=0
-	READAHEAD=3072
-	DO_REMOUNTS=1
-	DO_REMOUNT_NOATIME=1
-	DIRTY_RATIO=60
-	DIRTY_BACKGROUND_RATIO=1
-	DEF_AGE=30
+VERSION=1.08
+
+if [ "$1" == "defaults" -o "$1" == "readconfig" ] ; then
+	# This special option is used from multiple scripts to set the config defaults
+	# and to read the configuration on top of those.
+	VERBOSE_OUTPUT=0
+	ENABLE_LAPTOP_MODE_ALWAYS=0
+	ENABLE_LAPTOP_MODE_WHEN_LID_CLOSED=0
+	PARTITIONS=auto
+	LM_BATT_MAX_LOST_WORK_SECONDS=600
+	LM_AC_MAX_LOST_WORK_SECONDS=360
+	NOLM_MAX_LOST_WORK_SECONDS=30
+	LM_READAHEAD=3072
+	NOLM_READAHEAD=128
+	CONTROL_READAHEAD=1	
+	CONTROL_NOATIME=1
+	CONTROL_HD_IDLE_TIMEOUT=1
+	LM_AC_HD_IDLE_TIMEOUT=1
+	LM_BATT_HD_IDLE_TIMEOUT=1
+	NOLM_HD_IDLE_TIMEOUT=244
 	DEF_UPDATE=5
-	DEF_DIRTY_BACKGROUND_RATIO=10
-	DEF_DIRTY_RATIO=40
 	DEF_XFS_AGE_BUFFER=15
 	DEF_XFS_SYNC_INTERVAL=30
 	DEF_XFS_BUFD_INTERVAL=1
 	XFS_HZ=100
-		DO_CPU=0
-	CPU_MAXFREQ=slowest
-	AC_HD_WITH_LM=1
-	AC_HD_WITHOUT_LM=244
-	BATT_HD=1
-	DO_HD_POWERMGMT=1
-	AC_HDPARM_POWERMGMT_WITH_LM=1
-	AC_HDPARM_POWERMGMT_WITHOUT_LM=255
-	BATT_HDPARM_POWERMGMT=1
-	HD="/dev/hda /dev/hdb /dev/hdc /dev/hdd"
-	DO_HD=1
+	MINIMUM_BATTERY_MINUTES=7
+	CONTROL_MOUNT_OPTIONS=1
+	BATT_HD_POWERMGMT=1
+	LM_AC_HD_POWERMGMT=255
+	NOLM_AC_HD_POWERMGMT=1
+	CONTROL_HD_POWERMGMT=1
+	CONTROL_HD_WRITECACHE=1
+	NOLM_AC_HD_WRITECACHE=1
+	NOLM_BATT_HD_WRITECACHE=0
+	LM_HD_WRITECACHE=0
 	ACPI_WITHOUT_AC_EVENTS=0
-	DO_SYSLOG=0
-	AC_SYSLOG_WITH_LM=/etc/syslog-on-ac-with-lm.conf
-	AC_SYSLOG_WITHOUT_LM=/etc/syslog-on-ac-without-lm.conf
-	BATT_SYSLOG=/etc/syslog-on-battery.conf
+	LM_DIRTY_RATIO=60
+	LM_DIRTY_BACKGROUND_RATIO=1
+	NOLM_DIRTY_BACKGROUND_RATIO=10
+	NOLM_DIRTY_RATIO=40
+	LM_SECONDS_BEFORE_SYNC=2	
+	BATT_CPU_MAXFREQ=slowest
+	LM_AC_CPU_MAXFREQ=fastest
+	NOLM_AC_CPU_MAXFREQ=fastest
+	CONTROL_CPU_MAXFREQ=0
+	HD="/dev/[hs]d[abcdefgh]"
+	CONTROL_SYSLOG_CONF=0
+	LM_AC_SYSLOG_CONF=/etc/syslog-on-ac-with-lm.conf
+	NOLM_AC_SYSLOG_CONF=/etc/syslog-on-ac-without-lm.conf
+	BATT_SYSLOG_CONF=/etc/syslog-on-battery.conf
+	SYSLOG_CONF_SIGNAL_PROGRAM=syslogd
 	SYSLOG_CONF=/etc/syslog.conf
-	SYSLOG_SIGNAL_PROGRAM=syslogd
-	REMOUNT_PARTITIONS=
+
+	# Source config.
+	if [ -r /etc/laptop-mode/laptop-mode.conf ] ; then
+		. /etc/laptop-mode/laptop-mode.conf
+	else
+		echo $0: Configuration file /etc/laptop-mode/laptop-mode.conf not present or not readable.
+		exit 1
+	fi
+
+	# Support for old config settings
+	if [ "$AC_HD" != "" ] ; then
+		AC_HD_WITHOUT_LM="$AC_HD"
+		AC_HD_WITH_LM="$AC_HD"
+	fi
+	if [ "$VERBOSE" != "" ] ; then
+		VERBOSE_OUTPUT="$VERBOSE"
+	fi
+	if [ "$CPU_MAXFREQ" != "" ] ; then
+		BATT_CPU_MAXFREQ="$CPU_MAXFREQ"
+	fi
+	if [ "$MAX_AGE" != "" ] ; then
+		LM_BATT_MAX_LOST_WORK_SECONDS="$MAX_AGE"
+		LM_AC_MAX_LOST_WORK_SECONDS="$MAX_AGE"
+	fi
+	if [ "$DEF_AGE" != "" ] ; then
+		NOLM_MAX_LOST_WORK_SECONDS="$DEF_AGE"
+	fi
+	if [ "$LAPTOP_MODE_ALWAYS_ON" != "" ] ; then
+		ENABLE_LAPTOP_MODE_ALWAYS="$LAPTOP_MODE_ALWAYS_ON"
+	fi
+	if [ "$LM_WHEN_LID_CLOSED" != "" ] ; then
+		ENABLE_LAPTOP_MODE_WHEN_LID_CLOSED="$LM_WHEN_LID_CLOSED"
+	fi
+	if [ "$REMOUNT_PARTITIONS" != "" ] ; then
+		PARTITIONS="$REMOUNT_PARTITIONS"
+	fi
+	if [ "$READAHEAD" != "" ] ; then
+		LM_READAHEAD="$READAHEAD"
+	fi
+	if [ "$DO_REMOUNT_NOATIME" != "" ] ; then
+		CONTROL_NOATIME="$DO_REMOUNT_NOATIME"
+	fi
+	if [ "$DO_HD" != "" ] ; then
+		CONTROL_HD_IDLE_TIMEOUT="$DO_HD"
+	fi
+	if [ "$AC_HD_WITH_LM" != "" ] ; then
+		LM_AC_HD_IDLE_TIMEOUT="$AC_HD_WITH_LM"
+	fi
+	if [ "$AC_HD_WITHOUT_LM" != "" ] ; then
+		NOLM_HD_IDLE_TIMEOUT="$AC_HD_WITHOUT_LM"
+	fi
+	if [ "$BATT_HD" != "" ] ; then
+		LM_BATT_HD_IDLE_TIMEOUT="$BATT_HD"
+	fi		
+	if [ "$DO_REMOUNTS" != "" ] ; then
+		CONTROL_MOUNT_OPTIONS="$DO_REMOUNTS"
+	fi	
+	if [ "$DO_HD_POWERMGMT" != "" ] ; then
+		CONTROL_HD_POWERMGMT="$DO_HD_POWERMGMT"
+	fi
+	if [ "$AC_HDPARM_POWERMGMT_WITH_LM" != "" ] ; then
+		LM_AC_HD_POWERMGMT="$AC_HDPARM_POWERMGMT_WITH_LM"
+	fi
+	if [ "$AC_HDPARM_POWERMGMT_WITHOUT_LM" != "" ] ; then
+		NOLM_AC_HD_POWERMGMT="$AC_HDPARM_POWERMGMT_WITHOUT_LM"
+	fi
+	if [ "$BATT_HDPARM_POWERMGMT" != "" ] ; then
+		BATT_HD_POWERMGMT="$BATT_HDPARM_POWERMGMT"
+	fi
+	if [ "$DO_WRITECACHE" != "" ] ; then
+		CONTROL_HD_WRITECACHE="$DO_WRITECACHE"
+	fi
+	if [ "$AC_WRITECACHE_WITHOUT_LM" != "" ] ; then
+		NOLM_AC_HD_WRITECACHE="$AC_WRITECACHE_WITHOUT_LM"
+	fi
+	if [ "$BATT_WRITECACHE" != "" ] ; then
+		LM_HD_WRITECACHE="$BATT_WRITECACHE"
+	fi
+	if [ "$DIRTY_RATIO" != "" ]; then
+		LM_DIRTY_RATIO="$DIRTY_RATIO"
+	fi
+	if [ "$DIRTY_BACKGROUND_RATIO" != "" ] ; then
+		LM_DIRTY_BACKGROUND_RATIO="$DIRTY_BACKGROUND_RATIO"
+	fi
+	if [ "$DEF_DIRTY_RATIO" != "" ]; then
+		NOLM_DIRTY_RATIO="$DEF_DIRTY_RATIO"
+	fi
+	if [ "$DEF_DIRTY_BACKGROUND_RATIO" != "" ] ; then
+		NOLM_DIRTY_BACKGROUND_RATIO="$DEF_DIRTY_BACKGROUND_RATIO"
+	fi
+	if [ "$DO_CPU" != "" ] ; then
+		CONTROL_CPU_MAXFREQ="$DO_CPU"
+	fi
+	if [ "$AC_CPU_MAXFREQ_WITH_LM" != "" ] ; then
+		LM_AC_CPU_MAXFREQ="$AC_CPU_MAXFREQ_WITH_LM"
+	fi
+	if [ "$AC_CPU_MAXFREQ_WITHOUT_LM" != "" ] ; then
+		NOLM_AC_CPU_MAXFREQ="$AC_CPU_MAXFREQ_WITHOUT_LM"
+	fi
+	if [ "$DO_SYSLOG" != "" ] ; then
+		CONTROL_SYSLOG_CONF="$DO_SYSLOG"
+	fi
+	if [ "$SYSLOG_SIGNAL_PROGRAM" != "" ] ;then
+		SYSLOG_CONF_SIGNAL_PROGRAM="$SYSLOG_SIGNAL_PROGRAM"
+	fi
+	if [ "$AC_SYSLOG_WITH_LM" != "" ] ; then
+		LM_AC_SYSLOG_CONF="$AC_SYSLOG_WITH_LM"
+	fi
+	if [ "$AC_SYSLOG_WITHOUT_LM" != "" ] ; then
+		NOLM_AC_SYSLOG_CONF="$AC_SYSLOG_WITHOUT_LM"
+	fi
+	if [ "$BATT_SYSLOG" != "" ] ; then
+		BATT_SYSLOG_CONF="$BATT_SYSLOG"
+	fi
+
+
+	# Postprocessing
+	if [ "$VERBOSE_OUTPUT" -ne 0 ] ; then
+		OUTPUT=/dev/stdout
+	else
+		OUTPUT=/dev/null
+	fi
+
+	if [ "$PARTITIONS" == "" ] ; then
+		PARTITIONS="auto"
+	fi
+
+elif [ "$1" == "status" ] ; then
+
+	. $0 readconfig
+
+	# Display a status report.
+	echo Mounts:
+	mount | sed "s/^/   /"
+	echo
+	echo Drive power status:
+	hdparm -C $HD | sed "s/^/   /"
+	echo
+	echo "(NOTE: drive settings affected by Laptop Mode cannot be retrieved.)"
+	echo
+	echo Readahead states:
+	cat /etc/mtab | while read DEV MP FST OPTS DUMP PASS ; do
+		if [ -e $DEV ] ; then
+			echo "   $DEV: $((`blockdev --getra $DEV` / 2)) kB"
+		fi
+	done
+	echo
+	if [ -e /var/run/laptop-mode-enabled ] ; then
+		echo Laptop Mode is allowed to run: /var/run/laptop-mode-enabled exists.
+	else
+		echo Laptop Mode is NOT allowed to run: /var/run/laptop-mode-enabled does not exist.
+	fi
+	echo
+	STATFILES="/proc/sys/vm/laptop_mode /proc/apm /proc/pmu/info /proc/sys/vm/bdflush /proc/sys/vm/dirty_ratio /proc/sys/fs/xfs/age_buffer /proc/sys/fs/xfs/sync_interval /proc/sys/fs/xfs/lm_age_buffer /proc/sys/fs/xfs/lm_sync_interval /proc/sys/vm/pagebuf/lm_flush_age /proc/sys/fs/xfs/xfsbufd_centisecs /proc/sys/fs/xfs/xfssyncd_centisecs /proc/sys/vm/dirty_background_ratio /proc/sys/vm/dirty_expire_centisecs /proc/sys/fs/xfs/age_buffer/centisecs /proc/sys/vm/dirty_writeback_centisecs /sys/devices/system/cpu/*/cpufreq/cpuinfo_*_freq /proc/acpi/button/lid/*/state /proc/acpi/ac_adapter/*/state /proc/acpi/battery/*/state"
+	for THISFILE in $STATFILES ; do
+		if [ -e $THISFILE ] ; then
+			echo $THISFILE:
+			if [ -r $THISFILE ] ; then
+				cat $THISFILE | sed "s/^/   /"
+			else
+				echo "   Not accessible: permissions problem?"
+			fi
+			echo
+		fi
+	done
+
 else
 
-# Read the defaults
-. $0 defaults
+# Read the config file. Yes, this recursively calls this file. Other files do so too.
+. $0 readconfig
 
-# Source config.
-if [ -r /etc/laptop-mode/laptop-mode.conf ] ; then
-	. /etc/laptop-mode/laptop-mode.conf
-else
-	echo $0: Configuration file /etc/laptop-mode/laptop-mode.conf not present or not readable.
-	exit 1
-fi
-
-# Support for old config settings
-if [ "$AC_HD" != "" ] ; then
-  AC_HD_WITHOUT_LM="$AC_HD"
-  AC_HD_WITH_LM="$AC_HD"
-fi
 
 #############################################################################
 
 KLEVEL="$(uname -r |
-             {
-	       IFS='.' read a b c
-	       echo $a.$b
-	     }
+			 {
+				 IFS='.' read a b c
+				 echo $a.$b
+			 }
 )"
 case "$KLEVEL" in
 	"2.4"|"2.6")
@@ -90,6 +260,12 @@ case "$KLEVEL" in
 		exit 1
 		;;
 esac
+
+if [ "$1" == "--version" ] ; then
+	echo "Laptop Mode Tools $VERSION"
+	exit 0
+fi
+echo "Laptop Mode Tools $VERSION" > $OUTPUT
 
 if [ ! -e /proc/sys/vm/laptop_mode ] ; then
 	echo "Kernel is not patched with laptop_mode patch." >&2
@@ -207,7 +383,7 @@ deduce_fstype () {
 	done
 }
 
-if [ $DO_REMOUNT_NOATIME -eq 1 ] ; then
+if [ $CONTROL_NOATIME -eq 1 ] ; then
 	NOATIME_OPT=",noatime"
 fi
 
@@ -237,29 +413,39 @@ elif [ -f /proc/apm ] ; then
 	fi
 elif [ -f /proc/pmu/info ] ; then
 	if ( grep "^AC Power.*0$" /proc/pmu/info ) ; then
+		echo "/proc/pmu/info indicates absence of AC power." > $OUTPUT
 		ON_AC=0
 	else
 		# It is possible that there is no AC Power = 1 in the file,
 		# but we always assume AC power when we're not sure.
 		ON_AC=1
+		echo "/proc/pmu/info indicates presence of AC power." > $OUTPUT
 	fi
+else
+	echo "No ACPI, APM or PMU power management information found -- assuming AC power is present." > $OUTPUT
 fi
 
 
-if [ "$ACTION" == "auto" ] ; then  
-	if [ $LAPTOP_MODE_ALWAYS_ON -ne 0 ] ; then
+if [ "$ACTION" == "auto" ] ; then
+	if [ $ENABLE_LAPTOP_MODE_ALWAYS -ne 0 ] ; then
+		echo "Setting action to \"start\" because ENABLE_LAPTOP_MODE_ALWAYS is set." > $OUTPUT
 		ACTION=start
 	elif [ $ON_AC -eq 1 ] ; then
+		echo "Setting action to \"stop\" because we are running on AC power." > $OUTPUT
 		ACTION=stop
 	else
+		echo "Setting action to \"start\" because we are not on AC power." > $OUTPUT
 		ACTION=start
 	fi
 
-	if [ "$LM_WHEN_LID_CLOSED" -ne 0 ] ; then	
+	if [ "$ENABLE_LAPTOP_MODE_WHEN_LID_CLOSED" -ne 0 ] ; then
 		if [ -f /proc/acpi/button/lid/*/state ] ; then
 			if ( cat /proc/acpi/button/lid/*/state | grep "closed" ) ; then
+				echo "Setting action to \"start\" because the lid is closed." > $OUTPUT
 				ACTION=start
 			fi
+		else
+			echo "Warning: ENABLE_LAPTOP_MODE_WHEN_LID_CLOSED is set, but there is no /proc/acpi/button/lid!"
 		fi
 	fi
 fi
@@ -271,43 +457,58 @@ if [ "$ACTION" = start -a ! -f /var/run/laptop-mode-enabled ] ; then
 	ACTION=stop
 fi
 
-if [ "$2" == "force" ] ; then
-  DO_FORCE=1
-else
-  DO_FORCE=0
+if [ "$ACTION" = start -a -f /etc/default/laptop-mode ] ; then
+	. /etc/default/laptop-mode
+	if ! ( echo "$ENABLE_LAPTOP_MODE" |grep y ) ; then
+		echo "Not starting laptop mode because it is disabled in /etc/default/laptop-mode."
+		ACTION=stop
+	fi
 fi
+
+if [ "$2" == "force" ] ; then
+	DO_FORCE=1
+else
+	DO_FORCE=0
+fi
+
 
 case "$ACTION" in
 	start)
-		if [ "`cat /proc/sys/vm/laptop_mode`" != "0" -a $DO_FORCE -eq 0 ] ; then
-			echo Laptop mode already active, not restarting.
-			exit 0
+		# Take MAX_LOST_WORK_SECONDS from LM_BATT_MAX_LOST_WORK_SECONDS or LM_AC_MAX_LOST_WORK_SECONDS_WITH_LM, depending on power state.
+		MAX_LOST_WORK_SECONDS=$LM_BATT_MAX_LOST_WORK_SECONDS
+		if [ $ON_AC -eq 1 -a "$ACTION" = "start" ] ; then
+			MAX_LOST_WORK_SECONDS=$LM_AC_MAX_LOST_WORK_SECONDS
 		fi
-		AGE=$((100*$MAX_AGE))
-		XFS_AGE=$(($XFS_HZ*$MAX_AGE))
+
+		AGE=$((100*$MAX_LOST_WORK_SECONDS))
+		XFS_AGE=$(($XFS_HZ*$MAX_LOST_WORK_SECONDS))
 		echo -n "Starting laptop_mode"
 
 		if [ -d /proc/sys/vm/pagebuf ] ; then
 			# (For 2.4 and early 2.6.)
 			# This only needs to be set, not reset -- it is only used when
 			# laptop mode is enabled.
+			echo "Adjusting XFS kernel parameters for 2.4 and early 2.6 kernels." > $OUTPUT
 			echo $XFS_AGE > /proc/sys/vm/pagebuf/lm_flush_age
 			echo $XFS_AGE > /proc/sys/fs/xfs/lm_sync_interval
 		elif [ -f /proc/sys/fs/xfs/lm_age_buffer ] ; then
 			# (A couple of early 2.6 laptop mode patches had these.)
 			# The same goes for these.
+			echo "Adjusting XFS kernel parameters for early patched 2.6 kernels." > $OUTPUT
 			echo $XFS_AGE > /proc/sys/fs/xfs/lm_age_buffer
 			echo $XFS_AGE > /proc/sys/fs/xfs/lm_sync_interval
 		elif [ -f /proc/sys/fs/xfs/age_buffer ] ; then
 			# (2.6.6)
 			# But not for these -- they are also used in normal
 			# operation.
+			echo "Adjusting XFS kernel parameters for 2.6.6 kernel." > $OUTPUT
 			echo $XFS_AGE > /proc/sys/fs/xfs/age_buffer
 			echo $XFS_AGE > /proc/sys/fs/xfs/sync_interval
 		elif [ -f /proc/sys/fs/xfs/age_buffer_centisecs ] ; then
 			# (2.6.7 upwards)
 			# And not for these either. These are in centisecs,
 			# not USER_HZ, so we have to use $AGE, not $XFS_AGE.
+			echo "Adjusting XFS kernel parameters for >2.6.7 kernel." > $OUTPUT
 			echo $AGE > /proc/sys/fs/xfs/age_buffer_centisecs
 			echo $AGE > /proc/sys/fs/xfs/xfssyncd_centisecs
 			echo 3000 > /proc/sys/fs/xfs/xfsbufd_centisecs
@@ -315,112 +516,144 @@ case "$ACTION" in
 
 		case "$KLEVEL" in
 			"2.4")
+				echo "Adjusting 2.4 kernel parameters to enable laptop mode." > $OUTPUT
 				echo 1					> /proc/sys/vm/laptop_mode
 				echo "30 500 0 0 $AGE $AGE 60 20 0"	> /proc/sys/vm/bdflush
 				;;
 			"2.6")
+				echo "Adjusting 2.6 kernel parameters to enable laptop mode." > $OUTPUT
 				echo "$LM_SECONDS_BEFORE_SYNC"		> /proc/sys/vm/laptop_mode
 				echo "$AGE"				> /proc/sys/vm/dirty_writeback_centisecs
 				echo "$AGE"				> /proc/sys/vm/dirty_expire_centisecs
-				echo "$DIRTY_RATIO"			> /proc/sys/vm/dirty_ratio
-				echo "$DIRTY_BACKGROUND_RATIO"		> /proc/sys/vm/dirty_background_ratio
+				echo "$LM_DIRTY_RATIO"			> /proc/sys/vm/dirty_ratio
+				echo "$LM_DIRTY_BACKGROUND_RATIO"	> /proc/sys/vm/dirty_background_ratio
 				;;
 		esac
-		if [ $DO_REMOUNTS -eq 1 ]; then
+		if [ $CONTROL_MOUNT_OPTIONS -eq 1 ]; then
+			echo "Remounting filesystems." > $OUTPUT
 			cat /etc/mtab | while read DEV MP FST OPTS DUMP PASS ; do
-				if [ "$REMOUNT_PARTITIONS" != "" ] ; then
-					if ( echo " $REMOUNT_PARTITIONS " | grep $DEV > /dev/null ) ; then
-						DO=1
-					else
-						DO=0
-					fi
+				DO=0
+				if ( echo " $PARTITIONS " | grep " $DEV " > /dev/null ) ; then
+					DO=1
+					echo "$DEV found in PARTITIONS." > $OUTPUT
 				else
-					DO=0
+					echo "$DEV not found in PARTITIONS." > $OUTPUT
+				fi
+				if ( echo " $PARTITIONS " | grep " $MP " > /dev/null ) ; then
+					DO=1
+					echo "$MP found in PARTITIONS." > $OUTPUT
+				else
+					echo "$MP not found in PARTITIONS." > $OUTPUT
+				fi
+				if ( echo " $PARTITIONS " | grep " auto " > /dev/null ) ; then
+					echo "Checking $DEV against HD because PARTITIONS contains \"auto\"." > $OUTPUT
 					for THISHD in $HD ; do
 						if ( echo " $DEV" | grep "$THISHD" > /dev/null ) ; then
 							DO=1
+							echo "$DEV contains $THISHD, which is in HD, so we will remount it." > $OUTPUT
 						fi
 					done
 				fi
 				if [ "$DO" -ne 0 ] ; then
-					PARSEDOPTS="$(parse_mount_opts "$OPTS")"
+					echo "Original options: $OPTS" > $OUTPUT
 					if [ "$FST" = 'unknown' ]; then
+						echo "Deducing fstype for $MP." > $OUTPUT
 						FST=$(deduce_fstype $MP)
+						echo "Deduced fstype for $MP as $FST." > $OUTPUT
 					fi
+					# Strip stuff like ext3,ext2 into just ext3.
+					FST=`echo $FST | sed s/,.*//`
 					case "$FST" in
 						"ext3"|"reiserfs")
 							PARSEDOPTS="$(parse_mount_opts commit "$OPTS")"
-							mount $DEV -t $FST $MP -o remount,$PARSEDOPTS,commit=$MAX_AGE$NOATIME_OPT
+							echo "Executing: mount $DEV -t $FST $MP -o remount,$PARSEDOPTS,commit=$MAX_LOST_WORK_SECONDS$NOATIME_OPT" > $OUTPUT
+							if (! mount $DEV -t $FST $MP -o remount,$PARSEDOPTS,commit=$MAX_LOST_WORK_SECONDS$NOATIME_OPT) ; then
+								if [ "$FST" == "ext3" -a "$MP" == "/" ] ; then
+									echo "BIG FAT WARNING: Your root filesystem mounted as ext3 seems to lack support for the commit mount option."
+									echo "This usually means that your root filesystem is mounted as ext2 because there is no ext3 support in the"
+									echo "kernel at boot time, usually because you compiled ext3 as a module and don't load it in an initrd."
+								fi
+							fi
 							;;
 						"xfs")
+							echo "Executing: mount $DEV -t $FST $MP -o remount,$OPTS$NOATIME_OPT" > $OUTPUT
 							mount $DEV -t $FST $MP -o remount,$OPTS$NOATIME_OPT
 							;;
 					esac
-					if [ -b $DEV ] ; then
-						blockdev --setra $(($READAHEAD * 2)) $DEV > /dev/null 2>&1
+					if [ -b $DEV -a "$CONTROL_READAHEAD" -ne 0 ] ; then
+						echo "Executing: blockdev --setra $(($LM_READAHEAD * 2)) $DEV" > $OUTPUT
+						blockdev --setra $(($LM_READAHEAD * 2)) $DEV > $OUTPUT 2>&1
 					fi
 				fi
 			done
 		fi
-		if [ $DO_CPU -eq 1 -a -e /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_min_freq ]; then
-			if [ $CPU_MAXFREQ = 'slowest' ]; then
-				CPU_MAXFREQ=`cat /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_min_freq`
-			fi
-			echo $CPU_MAXFREQ > /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq
-		fi
 		echo "."
 		;;
 	stop)
-		if [ "`cat /proc/sys/vm/laptop_mode`" = "0" -a $DO_FORCE -eq 0 ] ; then
-			echo Laptop mode was already disabled, not disabling.
-			exit 0
-		fi
 		U_AGE=$((100*$DEF_UPDATE))
-		B_AGE=$((100*$DEF_AGE))
+		B_AGE=$((100*$NOLM_MAX_LOST_WORK_SECONDS))
 		echo -n "Stopping laptop_mode"
 		echo 0 > /proc/sys/vm/laptop_mode
 		if [ -f /proc/sys/fs/xfs/age_buffer -a ! -f /proc/sys/fs/xfs/lm_age_buffer ] ; then
 			# These need to be restored, if there are no lm_*.
+			echo "Restoring default XFS settings (pre-centisecs version)." > $OUTPUT
 			echo $(($XFS_HZ*$DEF_XFS_AGE_BUFFER))	 	> /proc/sys/fs/xfs/age_buffer
 			echo $(($XFS_HZ*$DEF_XFS_SYNC_INTERVAL)) 	> /proc/sys/fs/xfs/sync_interval
 		elif [ -f /proc/sys/fs/xfs/age_buffer_centisecs ] ; then
 			# These need to be restored as well.
+			echo "Restoring default XFS settings." > $OUTPUT
 			echo $((100*$DEF_XFS_AGE_BUFFER))	> /proc/sys/fs/xfs/age_buffer_centisecs
 			echo $((100*$DEF_XFS_SYNC_INTERVAL))	> /proc/sys/fs/xfs/xfssyncd_centisecs
 			echo $((100*$DEF_XFS_BUFD_INTERVAL))	> /proc/sys/fs/xfs/xfsbufd_centisecs
 		fi
 		case "$KLEVEL" in
 			"2.4")
+				echo "Adjusting 2.4 kernel parameters to disable laptop mode." > $OUTPUT
 				echo "30 500 0 0 $U_AGE $B_AGE 60 20 0"	> /proc/sys/vm/bdflush
 				;;
 			"2.6")
+				echo "Adjusting 2.6 kernel parameters to disable laptop mode." > $OUTPUT
 				echo "$U_AGE"				> /proc/sys/vm/dirty_writeback_centisecs
 				echo "$B_AGE"				> /proc/sys/vm/dirty_expire_centisecs
-				echo "$DEF_DIRTY_RATIO"			> /proc/sys/vm/dirty_ratio
-				echo "$DEF_DIRTY_BACKGROUND_RATIO"	> /proc/sys/vm/dirty_background_ratio
+				echo "$NOLM_DIRTY_RATIO"		> /proc/sys/vm/dirty_ratio
+				echo "$NOLM_DIRTY_BACKGROUND_RATIO"	> /proc/sys/vm/dirty_background_ratio
 				;;
 		esac
-		if [ $DO_REMOUNTS -eq 1 ] ; then
+		if [ $CONTROL_MOUNT_OPTIONS -eq 1 ] ; then
+			echo "Remounting filesystems." > $OUTPUT
 			cat /etc/mtab | while read DEV MP FST OPTS DUMP PASS ; do
-				if [ "$REMOUNT_PARTITIONS" != "" ] ; then
-					if ( echo " $REMOUNT_PARTITIONS " | grep $DEV > /dev/null ) ; then
-						DO=1
-					else
-						DO=0
-					fi
+				DO=0
+				if ( echo " $PARTITIONS " | grep " $DEV " > /dev/null ) ; then
+					DO=1
+					echo "$DEV found in PARTITIONS." > $OUTPUT
 				else
-					DO=0
+					echo "$DEV not found in PARTITIONS." > $OUTPUT
+				fi
+				if ( echo " $PARTITIONS " | grep " $MP " > /dev/null ) ; then
+					DO=1
+					echo "$MP found in PARTITIONS." > $OUTPUT
+				else
+					echo "$MP not found in PARTITIONS." > $OUTPUT
+				fi
+				if ( echo " $PARTITIONS " | grep " auto " > /dev/null ) ; then
+					echo "Checking $DEV against HD because PARTITIONS contains \"auto\"." > $OUTPUT
 					for THISHD in $HD ; do
 						if ( echo " $DEV" | grep "$THISHD" > /dev/null ) ; then
 							DO=1
+							echo "$DEV contains $THISHD, which is in HD, so we will remount it." > $OUTPUT
 						fi
 					done
 				fi
 				if [ "$DO" -ne 0 ] ; then
 					# Reset commit and atime options to defaults.
+					echo "Original options: $OPTS" > $OUTPUT
 					if [ "$FST" = 'unknown' ]; then
+						echo "Deducing fstype for $MP." > $OUTPUT
 						FST=$(deduce_fstype $MP)
+						echo "Deduced fstype for $MP as $FST." > $OUTPUT
 					fi
+					# Strip stuff like ext3,ext2 into just ext3.
+					FST=`echo $FST | sed s/,.*//`
 					case "$FST" in
 						"ext3"|"reiserfs")
 							PARSEDOPTS="$(parse_mount_opts_wfstab $DEV commit $OPTS)"
@@ -432,66 +665,139 @@ case "$ACTION" in
 							mount $DEV -t $FST $MP -o remount,$PARSEDOPTS
 							;;
 					esac
-					if [ -b $DEV ] ; then
-						blockdev --setra 256 $DEV > /dev/null 2>&1
+					if [ -b $DEV -a "$CONTROL_READAHEAD" -ne 0 ] ; then
+						echo "Executing: blockdev --setra $(($NOLM_READAHEAD * 2)) $DEV" > $OUTPUT
+						blockdev --setra $(($NOLM_READAHEAD * 2)) $DEV > /dev/null 2>&1
 					fi
 				fi
 			done
 		fi
-		if [ $DO_CPU -eq 1 -a -e /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_min_freq ]; then
-			echo `cat /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq` > /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq
-		fi
 		echo "."
 		;;
 	*)
-		echo "Usage: $0 {start|stop|auto}" 2>&1
+		echo "Usage: $0 {start|stop|auto|status}" 2>&1
 		exit 1
 		;;
 
 esac
 
-# Adjust hard drive parameters
+# Adjust CPU speed
 
-HDPARM_POWERMGMT=$BATT_HDPARM_POWERMGMT
-HDPARM_SPINDOWN=$BATT_HD
-if [ $ON_AC -eq 1 ] ; then
-	if [ "$ACTION" = "start" ] ; then
-		HDPARM_POWERMGMT=$AC_HDPARM_POWERMGMT_WITH_LM
-		HDPARM_SPINDOWN=$AC_HD_WITH_LM
-	else
-		HDPARM_POWERMGMT=$AC_HDPARM_POWERMGMT_WITHOUT_LM
-		HDPARM_SPINDOWN=$AC_HD_WITHOUT_LM
-	fi
-fi
-
-if [ $DO_HD_POWERMGMT -eq 1 ] ; then
-	for THISHD in $HD ; do
-		hdparm -B $HDPARM_POWERMGMT $THISHD > /dev/null 2>&1
-	done
-fi
-if [ $DO_HD -eq 1 ] ; then
-	for THISHD in $HD ; do
-		hdparm -S $HDPARM_SPINDOWN $THISHD > /dev/null 2>&1
-	done
-fi
-
-if [ $DO_SYSLOG -eq 1 ] ; then
+if [ $CONTROL_CPU_MAXFREQ -eq 1 ] ; then
 	if [ $ON_AC -eq 1 ] ; then
-		if [ "$ACTION" = "start" ] ; then
-			ln -fs $AC_SYSLOG_WITH_LM $SYSLOG_CONF
-		elif [ "$ACTION" = "stop" ] ; then
-			ln -fs $AC_SYSLOG_WITHOUT_LM $SYSLOG_CONF
+		if [ "$ACTION" = "start"] ; then
+			CPU_MAXFREQ="$LM_AC_CPU_MAXFREQ"
+		else
+			CPU_MAXFREQ="$NOLM_AC_CPU_MAXFREQ"
 		fi
 	else
-		ln -fs $BATT_SYSLOG $SYSLOG_CONF
+		CPU_MAXFREQ="$BATT_CPU_MAXFREQ"
+	fi
+	for THISCPU in /sys/devices/system/cpu/* ; do
+		if [ -e $THISCPU/cpufreq/cpuinfo_min_freq ]; then
+			THIS_CPU_MAXFREQ="$CPU_MAXFREQ"
+			if [ "$CPU_MAXFREQ" = 'slowest' ]; then
+				THIS_CPU_MAXFREQ=`cat $THISCPU/cpufreq/cpuinfo_min_freq`
+			fi
+			if [ "$CPU_MAXFREQ" = "fastest" ] ; then
+				THIS_CPU_MAXFREQ=`cat $THISCPU/cpufreq/cpuinfo_max_freq`
+			fi
+			echo "Setting CPU maximum frequency for cpu $THISCPU to $THIS_CPU_MAXFREQ." > $OUTPUT
+			echo $THIS_CPU_MAXFREQ > $THISCPU/cpufreq/scaling_max_freq
+		fi
+	done
+fi
+
+
+# Adjust hard drive powermanagement
+
+if [ $CONTROL_HD_POWERMGMT -eq 1 ] ; then
+	if [ $ON_AC -eq 1 ] ; then
+		if [ "$ACTION" = "start" ] ; then
+			HD_POWERMGMT=$LM_AC_HD_POWERMGMT
+		else
+			HD_POWERMGMT=$NOLM_AC_HD_POWERMGMT
+		fi
+	else
+		HD_POWERMGMT=$BATT_HD_POWERMGMT
+	fi
+
+	echo "Setting powermanagement on drives to $HD_POWERMGMT." > $OUTPUT
+	for THISHD in $HD ; do
+		if ( ! hdparm -I $THISHD |grep CD-ROM > $OUTPUT ) ; then
+			echo "Executing: hdparm -B $HD_POWERMGMT $THISHD" > $OUTPUT
+			hdparm -B $HD_POWERMGMT $THISHD > $OUTPUT 2>&1
+		else
+			echo "Skipping $THISHD: is a CD-ROM according to hdparm -I." > $OUTPUT
+		fi
+	done
+fi
+
+if [ $CONTROL_HD_IDLE_TIMEOUT -eq 1 ] ; then
+	if [ "$ACTION" = "start" ] ; then
+		if [ $ON_AC -eq 1 ] ; then
+			HD_IDLE_TIMEOUT=$LM_AC_HD_IDLE_TIMEOUT
+		else
+			HD_IDLE_TIMEOUT=$LM_BATT_HD_IDLE_TIMEOUT
+		fi
+	else
+		HD_IDLE_TIMEOUT=$NOLM_HD_IDLE_TIMEOUT
+	fi
+	
+	echo "Setting spindown timeout on drives to $HD_IDLE_TIMEOUT." > $OUTPUT
+	for THISHD in $HD ; do
+		if ( ! hdparm -I $THISHD |grep CD-ROM  > $OUTPUT ) ; then
+			echo "Executing: hdparm -S $HD_IDLE_TIMEOUT $THISHD" > $OUTPUT
+			hdparm -S $HD_IDLE_TIMEOUT $THISHD > $OUTPUT 2>&1
+		else
+			echo "Skipping $THISHD: is a CD-ROM according to hdparm -I." > $OUTPUT
+		fi
+	done
+fi
+if [ $CONTROL_HD_WRITECACHE -eq 1 ] ; then
+	if [ "$ACTION" = "start" ] ; then
+		HD_WRITECACHE=$LM_HD_WRITECACHE
+	else
+		if [ $ON_AC -eq 1 ] ; then
+			HD_WRITECACHE=$NOLM_AC_HD_WRITECACHE
+		else
+			HD_WRITECACHE=$NOLM_BATT_HD_WRITECACHE
+		fi
+	fi
+
+	echo "Setting write cache on drives to $HD_WRITECACHE." > $OUTPUT
+	for THISHD in $HD ; do
+		if ( ! hdparm -I $THISHD |grep CD-ROM > $OUTPUT ) ; then
+			echo "Executing: hdparm -W $HD_WRITECACHE $THISHD" > $OUTPUT
+			hdparm -W $HD_WRITECACHE $THISHD > $OUTPUT 2>&1
+		else
+			echo "Skipping $THISHD: is a CD-ROM according to hdparm -I." > $OUTPUT
+		fi
+	done
+fi
+
+if [ $CONTROL_SYSLOG_CONF -eq 1 ] ; then
+	echo "Adjusting syslog configuration." > $OUTPUT
+	if [ $ON_AC -eq 1 ] ; then
+		if [ "$ACTION" = "start" ] ; then
+			echo "Setting syslog config to $LM_AC_SYSLOG_CONF." > $OUTPUT
+			ln -fs $LM_AC_SYSLOG_CONF $SYSLOG_CONF
+		elif [ "$ACTION" = "stop" ] ; then
+			echo "Setting syslog config to $NOLM_AC_SYSLOG_CONF." > $OUTPUT
+			ln -fs $NOLM_AC_SYSLOG_CONF $SYSLOG_CONF
+		fi
+	else
+		echo "Setting syslog config to $BATT_SYSLOG_CONF." > $OUTPUT
+		ln -fs $BATT_SYSLOG_CONF $SYSLOG_CONF
 	fi
 	# Notify syslogd of configuration change.
-	if [ "$SYSLOG_SIGNAL_PROGRAM" != "" ] ; then
-		killall -q -HUP $SYSLOG_SIGNAL_PROGRAM
+	if [ "$SYSLOG_CONF_SIGNAL_PROGRAM" != "" ] ; then
+		echo "Sending SIGHUP to all $SYSLOG_CONF_SIGNAL_PROGRAM processes." > $OUTPUT
+		killall -q -HUP $SYSLOG_CONF_SIGNAL_PROGRAM
 	fi
 fi
 exit 0
 
-# This fi closes the initial if [ "$1" == "defaults" ]. It is not indented
-# because that would indent almost the whole file. :)
+# This fi closes the if for "readconfig". If I would have indented this one
+# I would have indented the whole file. :)
 fi

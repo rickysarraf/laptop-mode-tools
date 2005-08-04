@@ -9,10 +9,7 @@ BATT_INFO=/proc/acpi/battery/$2/state
 MINIMUM_BATTERY_MINUTES=7
 ACPI_WITHOUT_AC_EVENTS=0
 
-. /usr/sbin/laptop_mode defaults
-if [ -f /etc/laptop-mode/laptop-mode.conf ] ; then
-	. /etc/laptop-mode/laptop-mode.conf
-fi
+. /usr/sbin/laptop_mode readconfig
 
 if [ $ACPI_WITHOUT_AC_EVENTS -ne 0 ] ; then
 	/etc/acpi/actions/lm_ac_adapter.sh

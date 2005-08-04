@@ -1,3 +1,27 @@
+laptop-mode-tools (1.08-1) unstable; urgency=low
+ 
+  * New upstream version 1.08.
+ 
+ -- Bart Samwel <bart@samwel.tk>  Thu, 04 Aug 2005 15:43:00 +0200
+
+laptop-mode-tools (1.07-1) unstable; urgency=low
+ 
+  * New upstream version 1.07.
+  * Fixes breakage caused by 1.06 release.
+ 
+ -- Bart Samwel <bart@samwel.tk>  Fri, 29 Jul 2005 19:18:00 +0200
+ 
+laptop-mode-tools (1.06-1) unstable; urgency=low
+
+  * New upstream version 1.06.
+  * (Closes: #274836) Disables write caches by default when laptop mode is
+    enabled.
+  * (Closes: #315451) Support for fallbacks in file system types, e.g.
+    "ext3,ext2".
+  * (Closes: #317554) apmd AND acpid dependency replaced by apmd OR acpid.
+
+ -- Bart Samwel <bart@samwel.tk>  Thu, 28 Jul 2005 13:07:00 +0200
+
 laptop-mode-tools (1.05-1) unstable; urgency=low
 
   * New upstream version 1.05.
