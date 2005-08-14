@@ -12,41 +12,27 @@ test -f /usr/sbin/laptop_mode || exit 0
 
 case $1 in
   start)
-    echo -n "Initializing laptop mode..."
+    echo -n "Enabling laptop mode: "
     touch /var/run/laptop-mode-enabled
-    # Run it with "force" so that syslog.conf and hdparm settings
-    # are set correctly at system bootup.
-    /usr/sbin/laptop_mode auto force > /dev/null
-    echo "done."
+    /usr/sbin/laptop_mode auto init
     exit 0
     ;;
 
-  restart|reload)
+  restart|reload|force-reload)
     set -e
-    echo -n "Restarting laptop mode..."
-    $0 stop > /dev/null
-    $0 start > /dev/null
-    echo "done."
+    echo "Restarting laptop mode:"
+    /usr/sbin/laptop_mode stop
+    /usr/sbin/laptop_mode start
     exit 0
     ;;
 
-  force-reload)
-    set -e
-    echo -n "Restarting laptop mode forcefully..."
-    /usr/sbin/laptop_mode stop force > /dev/null
-    /usr/sbin/laptop_mode start force > /dev/null
-    echo "done."
-    exit 0
-    ;;
-    
   stop)
-    echo -n "Stopping laptop mode..."
     rm -f /var/run/laptop-mode-enabled
-    if ! ( /usr/sbin/laptop_mode stop > /dev/null ) ; then
-    	echo "failed."
+    echo -n "Disabling laptop mode: "
+    if ! ( /usr/sbin/laptop_mode stop init ) ; then
+    	echo " (failed)."
 	exit 1
     fi
-    echo "done."
     exit 0
     ;;
 

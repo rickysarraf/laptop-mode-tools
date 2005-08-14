@@ -1,3 +1,26 @@
+laptop-mode-tools (1.10-1) unstable; urgency=low
+
+  * New upstream version 1.10.
+  * (Closes: #321877) Typo fixed.
+  * (Closes: #323019) Default for HD powermgmt NOLM was wrong.
+  * (Closes: #322867) Verbose output was incorrectly enabled by default.
+
+ -- Bart Samwel <bart@samwel.tk>  Sun, 14 Aug 2005 12:46:00 +0200
+
+laptop-mode-tools (1.09-1) unstable; urgency=low
+ 
+  * New upstream version 1.09.
+  * Closing a number of bugs that ought to have been closed by
+    1.06 which was never uploaded.
+  * (Closes: #274836) Disables write caches by default when laptop mode is
+    enabled.
+  * (Closes: #315451) Support for fallbacks in file system types, e.g.
+    "ext3,ext2".
+  * (Closes: #317554) apmd AND acpid dependency replaced by apmd OR acpid.
+  * (Closes: #322144) init script output not sent to /dev/null anymore.
+ 
+ -- Bart Samwel <bart@samwel.tk>  Tue, 09 Aug 2005 21:22:00 +0200
+
 laptop-mode-tools (1.08-1) unstable; urgency=low
  
   * New upstream version 1.08.
