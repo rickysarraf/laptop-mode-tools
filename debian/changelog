@@ -1,3 +1,25 @@
+laptop-mode-tools (1.11-1) unstable; urgency=low
+
+  * New upstream version 1.11.
+  * (Closes: #328118) Unset VERBOSE before starting.
+  * (Closes: #328432) Check if block device is block device before
+    treating it as such.
+  * (Closes: #335492, #326433) Check if /var/run/laptop-mode-nolm-mount-opts 
+    exists before using it.
+  * (Closes: #325186) Change default for CONTROL_HD_POWERMGMT to 0, because
+    it causes system crashes on some hardware.
+  * (Closes: #328028) Check if hdparm is installed before using it.
+  * (Closes: #324457) Fit config file in 80-character screen.
+  * (Closes: #327028) Check whether requested state matches old state,
+    and do nothing if so.
+  * (Closes: #336294) Send error output of hdparm to /dev/null.
+  * (Closes: #323623) CPU frequency governor and minimum frequency control.
+  * (Closes: #324137) Add lm-profiler, accompanying config file
+    lm-profiler.conf, and several subdirectories to /etc/laptop-mode for
+    controlling daemons.
+
+ -- Bart Samwel <bart@samwel.tk>  Sat, 29 Oct 2005 16:40:00 +0200
+
 laptop-mode-tools (1.10-1) unstable; urgency=low
 
   * New upstream version 1.10.

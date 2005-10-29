@@ -50,7 +50,7 @@ if [ $APM_FOUND -eq 0 -a $ACPI_FOUND -eq 0 -a $PMU_FOUND=0 ] ; then
   echo what your computer supports). It is possible that your computer supports
   echo none of these. If this is the case, then you must control laptop mode
   echo manually, using the laptop_mode command, or you can enable the 
-  echo LAPTOP_MODE_ALWAYS_ON option in the configuration file
+  echo ENABLE_LAPTOP_MODE_ON_AC option in the configuration file
   echo /etc/laptop-mode/laptop-mode.conf. 
 fi
 

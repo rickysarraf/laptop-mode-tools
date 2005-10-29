@@ -54,6 +54,7 @@ install: build
 	install -m700 etc/power/event.d/* $(DESTDIR)/etc/power/event.d
 	install -m700 usr/sbin/laptop_mode $(DESTDIR)/usr/sbin
 	install -m700 usr/sbin/lm-syslog-setup $(DESTDIR)/usr/sbin
+	install -m700 usr/sbin/lm-profiler $(DESTDIR)/usr/sbin
 
 # Build architecture-independent files here.
 binary-arch: build install

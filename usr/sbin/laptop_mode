@@ -15,12 +15,13 @@
 #				 Andrew Morton
 #				 Herve Eychenne
 #				 Dax Kelson
+#				 Jan Polacek
 #
 # Based on a script for Linux 2.4 written by Jens Axboe
 
 #############################################################################
 
-VERSION=1.10
+VERSION=1.11
 
 if [ "$1" == "defaults" -o "$1" == "readconfig" ] ; then
 	# This special option is used from multiple scripts to set the config defaults
@@ -51,7 +52,7 @@ if [ "$1" == "defaults" -o "$1" == "readconfig" ] ; then
 	BATT_HD_POWERMGMT=1
 	LM_AC_HD_POWERMGMT=255
 	NOLM_AC_HD_POWERMGMT=255
-	CONTROL_HD_POWERMGMT=1
+	CONTROL_HD_POWERMGMT=0
 	CONTROL_HD_WRITECACHE=1
 	NOLM_AC_HD_WRITECACHE=1
 	NOLM_BATT_HD_WRITECACHE=0
@@ -62,10 +63,16 @@ if [ "$1" == "defaults" -o "$1" == "readconfig" ] ; then
 	NOLM_DIRTY_BACKGROUND_RATIO=10
 	NOLM_DIRTY_RATIO=40
 	LM_SECONDS_BEFORE_SYNC=2	
-	BATT_CPU_MAXFREQ=slowest
+	BATT_CPU_MAXFREQ=fastest
+	BATT_CPU_MINFREQ=slowest
+	BATT_CPU_GOVENOR=conservative
 	LM_AC_CPU_MAXFREQ=fastest
+	LM_AC_CPU_MINFREQ=slowest
+	LM_AC_CPU_GOVERNOR=ondemand
 	NOLM_AC_CPU_MAXFREQ=fastest
-	CONTROL_CPU_MAXFREQ=0
+	NOLM_AC_CPU_MINFREQ=slowest
+	NOLM_AC_CPU_GOVERNOR=performance
+	CONTROL_CPU_FREQUENCY=0
 	HD="/dev/[hs]d[abcdefgh]"
 	CONTROL_SYSLOG_CONF=0
 	LM_AC_SYSLOG_CONF=/etc/syslog-on-ac-with-lm.conf
@@ -73,11 +80,20 @@ if [ "$1" == "defaults" -o "$1" == "readconfig" ] ; then
 	BATT_SYSLOG_CONF=/etc/syslog-on-battery.conf
 	SYSLOG_CONF_SIGNAL_PROGRAM=syslogd
 	SYSLOG_CONF=/etc/syslog.conf
+	CONTROL_DPMS_STANDBY=0
+	BATT_DPMS_STANDBY=300
+	LM_AC_DPMS_STANDBY=1200
+	NOLM_DPMS_STANDBY=1200
 	CONTROL_CPU_THROTTLING=0
 	BATT_CPU_THROTTLING=medium
 	LM_AC_CPU_THROTTLING=minimum
 	NOLM_AC_CPU_THROTTLING=minimum
-
+	CONTROL_START_STOP=0
+	
+	# Backward compatibility variable that is sometimes
+	# set externally (Debian init system)
+	unset VERBOSE
+	
 	# Source config.
 	if [ -r /etc/laptop-mode/laptop-mode.conf ] ; then
 		. /etc/laptop-mode/laptop-mode.conf
@@ -168,7 +184,10 @@ if [ "$1" == "defaults" -o "$1" == "readconfig" ] ; then
 		NOLM_DIRTY_BACKGROUND_RATIO="$DEF_DIRTY_BACKGROUND_RATIO"
 	fi
 	if [ "$DO_CPU" != "" ] ; then
-		CONTROL_CPU_MAXFREQ="$DO_CPU"
+		CONTROL_CPU_FREQUENCY="$DO_CPU"
+	fi
+	if [ "$CONTROL_CPU_MAXFREQ" != "" ] ; then
+		CONTROL_CPU_FREQUENCY="$CONTROL_CPU_MAXFREQ"
 	fi
 	if [ "$AC_CPU_MAXFREQ_WITH_LM" != "" ] ; then
 		LM_AC_CPU_MAXFREQ="$AC_CPU_MAXFREQ_WITH_LM"
@@ -197,9 +216,9 @@ if [ "$1" == "defaults" -o "$1" == "readconfig" ] ; then
 
 	# Postprocessing
 	if [ "$VERBOSE_OUTPUT" -ne 0 ] ; then
-		OUTPUT=/dev/stdout
+		OUTPUT="/dev/stdout"
 	else
-		OUTPUT=/dev/null
+		OUTPUT="/dev/null"
 	fi
 
 	if [ "$PARTITIONS" == "" ] ; then
@@ -251,13 +270,13 @@ elif [ "$1" == "status" ] ; then
 	mount | sed "s/^/   /"
 	echo
 	echo Drive power status:
-	hdparm -C $HD | sed "s/^/   /"
+	hdparm -C $HD 2>/dev/null | sed "s/^/   /"
 	echo
 	echo "(NOTE: drive settings affected by Laptop Mode cannot be retrieved.)"
 	echo
 	echo Readahead states:
 	cat /etc/mtab | while read DEV MP FST OPTS DUMP PASS ; do
-		if [ -e $DEV ] ; then
+		if [ -b $DEV ] ; then
 			echo "   $DEV: $((`blockdev --getra $DEV` / 2)) kB"
 		fi
 	done
@@ -516,6 +535,28 @@ if [ "$ACTION" = start -a -f /etc/default/laptop-mode ] ; then
 	fi
 fi
 
+FULLSTATE=$ACTION,$ON_AC
+WAS_ACTIVE=0
+echo Checking if desired state is different from current state. > $OUTPUT
+if [ -f /var/run/laptop-mode-state ] ; then
+	read PREVFULLSTATE < /var/run/laptop-mode-state
+	if [ "$PREVFULLSTATE" == "start,0" -o "$PREVFULLSTATE" == "start,1" ] ; then
+		WAS_ACTIVE=1
+	fi
+	if [ "$PREVFULLSTATE" == "$FULLSTATE" ] ; then
+		echo -n "$STATE, "
+		if [ "$WAS_ACTIVE" -eq 1 ] ; then
+			echo "active [unchanged]."
+		else
+			echo "not active [unchanged]."
+		fi
+		exit 0
+	fi
+else
+	echo "/var/run/laptop-mode-state does not exist, no previous state." > $OUTPUT
+fi
+echo $FULLSTATE > /var/run/laptop-mode-state
+
 if [ "$INIT" -eq 0 ] ; then
 	echo -n "Laptop mode "
 fi
@@ -524,27 +565,45 @@ fi
 # Adjust CPU speed first -- that way, response to a switch to AC power will be faster,
 # while switching to battery will take place while we're taking less power on the whole.
 
-if [ $CONTROL_CPU_MAXFREQ -eq 1 ] ; then
+if [ $CONTROL_CPU_FREQUENCY -eq 1 ] ; then
 	if [ $ON_AC -eq 1 ] ; then
 		if [ "$ACTION" = "start" ] ; then
 			CPU_MAXFREQ="$LM_AC_CPU_MAXFREQ"
+			CPU_MINFREQ="$LM_AC_CPU_MINFREQ"
+			CPU_GOVERNOR="$LM_AC_CPU_GOVERNOR"
 		else
 			CPU_MAXFREQ="$NOLM_AC_CPU_MAXFREQ"
+			CPU_MINFREQ="$NOLM_AC_CPU_MINFREQ"
+			CPU_GOVERNOR="$NOLM_AC_CPU_GOVERNOR"
 		fi
 	else
 		CPU_MAXFREQ="$BATT_CPU_MAXFREQ"
+		CPU_MINFREQ="$BATT_CPU_MINFREQ"
+		CPU_GOVERNOR="$BATT_CPU_GOVERNOR"
 	fi
 	for THISCPU in /sys/devices/system/cpu/* ; do
 		if [ -e $THISCPU/cpufreq/cpuinfo_min_freq ]; then
 			THIS_CPU_MAXFREQ="$CPU_MAXFREQ"
+			THIS_CPU_MINFREQ="$CPU_MINFREQ"
+			THIS_CPU_GOVERNOR="$CPU_GOVERNOR"
 			if [ "$CPU_MAXFREQ" = "slowest" ]; then
 				THIS_CPU_MAXFREQ=`cat $THISCPU/cpufreq/cpuinfo_min_freq`
+			fi
+			if [ "$CPU_MINFREQ" = 'slowest' ]; then
+				THIS_CPU_MINFREQ=`cat $THISCPU/cpufreq/cpuinfo_min_freq`
 			fi
 			if [ "$CPU_MAXFREQ" = "fastest" ] ; then
 				THIS_CPU_MAXFREQ=`cat $THISCPU/cpufreq/cpuinfo_max_freq`
 			fi
+			if [ "$CPU_MINFREQ" = "fastest" ] ; then
+				THIS_CPU_MINFREQ=`cat $THISCPU/cpufreq/cpuinfo_max_freq`
+			fi
 			echo "Setting CPU maximum frequency for cpu $THISCPU to $THIS_CPU_MAXFREQ." > $OUTPUT
 			echo $THIS_CPU_MAXFREQ > $THISCPU/cpufreq/scaling_max_freq
+			echo "Setting CPU minimum frequency for cpu $THISCPU to $THIS_CPU_MINFREQ." > $OUTPUT
+			echo $THIS_CPU_MINFREQ > $THISCPU/cpufreq/scaling_min_freq
+			echo "Setting CPU frequency governor for cpu $THISCPU to $THIS_CPU_GOVERNOR." > $OUTPUT
+			echo $THIS_GOVERNOR > $THISCPU/cpufreq/scaling_governor
 		fi
 	done
 fi
@@ -580,16 +639,13 @@ if [ $CONTROL_CPU_THROTTLING -eq 1 ] ; then
 	done
 fi
 
-
-WAS_ACTIVE=0
-echo Testing for previous activity. > $OUTPUT
-if [ -f /var/run/laptop-mode-active ] ; then
-	echo Laptop mode was already active. Still adjusting options, because AC power state may influence settings.  > $OUTPUT
-	WAS_ACTIVE=1
-else
-	echo Laptop mode was not active. > $OUTPUT
+if [ "$CONTROL_START_STOP" -ne 0 -a -f /var/run/laptop-mode-start-stop-undo-actions ] ; then
+	cat /var/run/laptop-mode-start-stop-undo-actions | \
+		while read SCRIPT STARTSTOPACTION ; do
+			$SCRIPT $STARTSTOPACTION
+		done
+	   
 fi
-
 
 case "$ACTION" in
 	start)
@@ -599,8 +655,6 @@ case "$ACTION" in
 			MAX_LOST_WORK_SECONDS=$LM_AC_MAX_LOST_WORK_SECONDS
 		fi
 
-		touch /var/run/laptop-mode-active
-		
 		AGE=$((100*$MAX_LOST_WORK_SECONDS))
 		XFS_AGE=$(($XFS_HZ*$MAX_LOST_WORK_SECONDS))
 		echo -n "$STATE, active"
@@ -682,7 +736,9 @@ case "$ACTION" in
 					if [ "$WAS_ACTIVE" -eq 0 ] ; then
 						# Coming from inactive state: save last known mount options for the device.
 						echo Updating /var/run/laptop-mode-nolm-mountopts.  > $OUTPUT
-						sed -i "s|^$DEV .*$||" /var/run/laptop-mode-nolm-mountopts
+						if [ -f /var/run/laptop-mode-nolm-mountopts ] ; then 
+							sed -i "s|^$DEV .*$||" /var/run/laptop-mode-nolm-mountopts
+						fi
 						echo $DEV $OPTS >> /var/run/laptop-mode-nolm-mountopts
 					else
 						echo Not updating /var/run/laptop-mode-nolm-mountopts because laptop mode was already active. > $OUTPUT
@@ -727,7 +783,6 @@ case "$ACTION" in
 		B_AGE=$((100*$DEF_MAX_AGE))
 		echo -n "$STATE, not active"
 		echo 0 > /proc/sys/vm/laptop_mode
-		[ ! -f /var/run/laptop-mode-active ] || rm /var/run/laptop-mode-active		
 		if [ -f /proc/sys/fs/xfs/age_buffer -a ! -f /proc/sys/fs/xfs/lm_age_buffer ] ; then
 			# These need to be restored, if there are no lm_*.
 			echo "Restoring default XFS settings (pre-centisecs version)." > $OUTPUT
@@ -834,68 +889,81 @@ esac
 # Adjust hard drive powermanagement
 
 if [ $CONTROL_HD_POWERMGMT -eq 1 ] ; then
-	if [ $ON_AC -eq 1 ] ; then
-		if [ "$ACTION" = "start" ] ; then
-			HD_POWERMGMT=$LM_AC_HD_POWERMGMT
-		else
-			HD_POWERMGMT=$NOLM_AC_HD_POWERMGMT
-		fi
+	if [ ! -f `which hdparm` ] ; then
+		echo Warning: CONTROL_HD_POWERMGMT is enabled but hdparm is not installed.
 	else
-		HD_POWERMGMT=$BATT_HD_POWERMGMT
-	fi
-
-	echo "Setting powermanagement on drives to $HD_POWERMGMT." > $OUTPUT
-	for THISHD in $HD ; do
-		if ( ! hdparm -I $THISHD |grep CD-ROM > $OUTPUT ) ; then
-			echo "Executing: hdparm -B $HD_POWERMGMT $THISHD" > $OUTPUT
-			hdparm -B $HD_POWERMGMT $THISHD > $OUTPUT 2>&1
+		if [ $ON_AC -eq 1 ] ; then
+			if [ "$ACTION" = "start" ] ; then
+				HD_POWERMGMT=$LM_AC_HD_POWERMGMT
+			else
+				HD_POWERMGMT=$NOLM_AC_HD_POWERMGMT
+			fi
 		else
-			echo "Skipping $THISHD: is a CD-ROM according to hdparm -I." > $OUTPUT
+			HD_POWERMGMT=$BATT_HD_POWERMGMT
 		fi
-	done
+
+		echo "Setting powermanagement on drives to $HD_POWERMGMT." > $OUTPUT
+		for THISHD in $HD ; do
+			if ( ! hdparm -I $THISHD 2>/dev/null |grep CD-ROM > $OUTPUT ) ; then
+				echo "Executing: hdparm -B $HD_POWERMGMT $THISHD" > $OUTPUT
+				hdparm -B $HD_POWERMGMT $THISHD > $OUTPUT 2>&1
+			else
+				echo "Skipping $THISHD: is a CD-ROM according to hdparm -I." > $OUTPUT
+			fi
+		done
+	fi
 fi
 
 if [ $CONTROL_HD_IDLE_TIMEOUT -eq 1 ] ; then
-	if [ "$ACTION" = "start" ] ; then
-		if [ $ON_AC -eq 1 ] ; then
-			HD_IDLE_TIMEOUT=$LM_AC_HD_IDLE_TIMEOUT
-		else
-			HD_IDLE_TIMEOUT=$LM_BATT_HD_IDLE_TIMEOUT
-		fi
+	if [ ! -f `which hdparm` ] ; then
+		echo Warning: CONTROL_HD_IDLE_TIMEOUT is enabled but hdparm is not installed.
 	else
-		HD_IDLE_TIMEOUT=$NOLM_HD_IDLE_TIMEOUT
-	fi
+		if [ "$ACTION" = "start" ] ; then
+			if [ $ON_AC -eq 1 ] ; then
+				HD_IDLE_TIMEOUT=$LM_AC_HD_IDLE_TIMEOUT
+			else
+				HD_IDLE_TIMEOUT=$LM_BATT_HD_IDLE_TIMEOUT
+			fi
+		else
+			HD_IDLE_TIMEOUT=$NOLM_HD_IDLE_TIMEOUT
+		fi
 	
-	echo "Setting spindown timeout on drives to $HD_IDLE_TIMEOUT." > $OUTPUT
-	for THISHD in $HD ; do
-		if ( ! hdparm -I $THISHD |grep CD-ROM  > $OUTPUT ) ; then
-			echo "Executing: hdparm -S $HD_IDLE_TIMEOUT $THISHD" > $OUTPUT
-			hdparm -S $HD_IDLE_TIMEOUT $THISHD > $OUTPUT 2>&1
-		else
-			echo "Skipping $THISHD: is a CD-ROM according to hdparm -I." > $OUTPUT
-		fi
-	done
-fi
-if [ $CONTROL_HD_WRITECACHE -eq 1 ] ; then
-	if [ "$ACTION" = "start" ] ; then
-		HD_WRITECACHE=$LM_HD_WRITECACHE
-	else
-		if [ $ON_AC -eq 1 ] ; then
-			HD_WRITECACHE=$NOLM_AC_HD_WRITECACHE
-		else
-			HD_WRITECACHE=$NOLM_BATT_HD_WRITECACHE
-		fi
+		echo "Setting spindown timeout on drives to $HD_IDLE_TIMEOUT." > $OUTPUT
+		for THISHD in $HD ; do
+			if ( ! hdparm -I $THISHD 2> /dev/null |grep CD-ROM  > $OUTPUT ) ; then
+				echo "Executing: hdparm -S $HD_IDLE_TIMEOUT $THISHD" > $OUTPUT
+				hdparm -S $HD_IDLE_TIMEOUT $THISHD > $OUTPUT 2>&1
+			else
+				echo "Skipping $THISHD: is a CD-ROM according to hdparm -I." > $OUTPUT
+			fi
+		done
 	fi
+fi
 
-	echo "Setting write cache on drives to $HD_WRITECACHE." > $OUTPUT
-	for THISHD in $HD ; do
-		if ( ! hdparm -I $THISHD |grep CD-ROM > $OUTPUT ) ; then
-			echo "Executing: hdparm -W $HD_WRITECACHE $THISHD" > $OUTPUT
-			hdparm -W $HD_WRITECACHE $THISHD > $OUTPUT 2>&1
+if [ $CONTROL_HD_WRITECACHE -eq 1 ] ; then
+	if [ ! -f `which hdparm` ] ; then
+		echo Warning: CONTROL_HD_WRITECACHE is enabled but hdparm is not installed.
+	else
+		if [ "$ACTION" = "start" ] ; then
+			HD_WRITECACHE=$LM_HD_WRITECACHE
 		else
-			echo "Skipping $THISHD: is a CD-ROM according to hdparm -I." > $OUTPUT
+			if [ $ON_AC -eq 1 ] ; then
+				HD_WRITECACHE=$NOLM_AC_HD_WRITECACHE
+			else
+				HD_WRITECACHE=$NOLM_BATT_HD_WRITECACHE
+			fi
 		fi
-	done
+
+		echo "Setting write cache on drives to $HD_WRITECACHE." > $OUTPUT
+		for THISHD in $HD ; do
+			if ( ! hdparm -I $THISHD 2> /dev/null |grep CD-ROM > $OUTPUT ) ; then
+				echo "Executing: hdparm -W $HD_WRITECACHE $THISHD" > $OUTPUT
+				hdparm -W $HD_WRITECACHE $THISHD > $OUTPUT 2>&1
+			else
+				echo "Skipping $THISHD: is a CD-ROM according to hdparm -I." > $OUTPUT
+			fi
+		done
+	fi
 fi
 
 if [ $CONTROL_SYSLOG_CONF -eq 1 ] ; then
@@ -916,6 +984,95 @@ if [ $CONTROL_SYSLOG_CONF -eq 1 ] ; then
 	if [ "$SYSLOG_CONF_SIGNAL_PROGRAM" != "" ] ; then
 		echo "Sending SIGHUP to all $SYSLOG_CONF_SIGNAL_PROGRAM processes." > $OUTPUT
 		killall -q -HUP $SYSLOG_CONF_SIGNAL_PROGRAM
+	fi
+fi
+
+# Setting xwindow screen standby suspend off timing
+if [ $CONTROL_DPMS_STANDBY -eq 1 ] ; then
+	if [ $ON_AC -eq 1 ]; then
+		if [ "$ACTION" = "start" ]; then
+			STANDBY="$LM_AC_DPMS_STANDBY"
+			SUSPEND=$((STANDBY+30))
+			OFF=$((STANDBY+60))
+		else
+			STANDBY="$NOLM_AC_DPMS_STANDBY"
+			SUSPEND=$((STANDBY+300))
+			OFF=$((STANDBY+600))
+		fi
+	else
+		STANDBY="$BATT_DPMS_STANDBY"
+		SUSPEND=$((STANDBY+30))
+		OFF=$((STANDBY+60))
+	fi
+
+	# try all known paths to xset -- its location varies.
+	for PATHBIN in /usr/X11R6/bin /bin /usr/bin /usr/local/bin ; do
+		XSET="$PATHBIN/xset"
+		if [ -x $XSET ]; then
+			# In regular expression match only users having screen 
+			# ( e.g "jerome *:0" match, but "somebodyelse tty1" no)
+			# We set screen only for users using xwindow screen. 
+			# Jerome's note: Yes, I know, there is race condition, 
+			# but have no idea for some simple solution.
+			for USERSCREEN in `who |grep \:[0-9].*\: |awk '{print $1";"$2}'` ; do
+				USER="`echo $USERSCREEN |cut -d ';' -f 1`"
+				SCREEN="`echo $USERSCREEN |cut -d ';' -f 2`"
+				echo "Set xwindow DPMI for user $USER: $XSET -display $SCREEN dpms $STANDBY $SUSPEND $OFF." > $OUTPUT
+				su $USER -c "$XSET -display $SCREEN dpms $STANDBY $SUSPEND $OFF 2>&1" >$OUTPUT
+			done
+			HAVEXSET="1"
+		fi
+	done
+	if [ -z "$HAVEXSET" ]; then
+		echo "Can't find \"xset\" command, skipping..." > $OUTPUT
+	fi
+else
+	echo "CONTROL_DPMS_STANDBY is disabled, skipping..." > $OUTPUT
+fi
+
+# Start/stop programs 
+if [ $CONTROL_START_STOP -eq 1 ]; then
+	# Empty undo file first. We write the actions we take
+	# into this file, so that we can undo them at the
+	# next state change. Note: we actually
+	# write the actions to the file in reverse order,
+	# so we can execute the commands easily afterwards.
+	echo > /var/run/laptop-mode-start-stop-undo-actions 
+		
+	   
+	if [ $ON_AC -eq 1 ] ; then
+		if [ "$ACTION" == "start" ] ; then		
+			START_STOP_DIR_PREFIX=/etc/laptop-mode/lm-ac
+		else
+			START_STOP_DIR_PREFIX=/etc/laptop-mode/nolm-ac
+		fi
+	else
+		START_STOP_DIR_PREFIX=/etc/laptop-mode/batt
+	fi
+	START_DIR="$START_STOP_DIR_PREFIX"-start
+	STOP_DIR="$START_STOP_DIR_PREFIX"-stop
+	if [ -d "$STOP_DIR" ] ; then
+		for SCRIPT in "$STOP_DIR"/* ; do
+			if [ -e $SCRIPT ] ; then
+				"$SCRIPT" stop
+				# Dereference any links. When people configure
+				# the directories with links and then they remove
+				# links while laptop mode is active, the "undo"
+				# will fail if we don't dereference the links
+				# before storing them.
+				LINKTARGET=`readlink -f "$SCRIPT"`
+				sed -i "1i $LINKTARGET start" /var/run/laptop-mode-start-stop-undo-actions
+			fi
+		done
+	fi
+	if [ -d "$START_DIR" ] ; then
+		for SCRIPT in "$START_DIR"/* ; do
+			if [ -e $SCRIPT ] ; then
+				"$SCRIPT" start
+				LINKTARGET=`readlink -f "$SCRIPT"`
+				sed -i "1i $LINKTARGET stop" /var/run/laptop-mode-start-stop-undo-actions
+			fi
+		done
 	fi
 fi
 
