@@ -189,6 +189,45 @@ standby timeout, i.e., the time after which your screen is blanked.
 .IP "\fBNOLM_AC_DPMS_STANDBY\fP" 10
 These options specify the display standby timeouts for X-Windows, in seconds.
 
+.IP "\fBCONTROL_TERMINAL\fP" 10
+When this option is enabled, laptop mode will control the terminal blanking
+settings for Linux's virtual terminals.
+
+.IP "\fBBATT_TERMINAL_BLANK_MINUTES\fP" 10
+.IP "\fBLM_AC_TERMINAL_BLANK_MINUTES\fP" 10
+.IP "\fBNOLM_AC_TERMINAL_BLANK_MINUTES\fP" 10
+.IP "\fBBATT_TERMINAL_POWERDOWN_MINUTES\fP" 10
+.IP "\fBLM_AC_TERMINAL_POWERDOWN_MINUTES\fP" 10
+.IP "\fBNOLM_AC_TERMINAL_POWERDOWN_MINUTES\fP" 10
+These options specify the terminal blanking and powerdown timeouts, in
+minutes. The allowed ranges are 1-60 minutes, or 0 to disable blanking
+or powerdown. The values are cumulative: the powerdown value is counted
+from the moment of screen blanking, not from the start of inactivity.
+
+.IP "\fBENABLE_AUTO_HIBERNATION\fP" 10
+When this option is enabled, laptop mode will automatically hibernate your
+computer when the battery level reaches a certain configurable threshold. This
+feature is only available when ACPI is enabled.
+
+.IP "\fBHIBERNATE_COMMAND\fP" 10
+This option specifies the command that laptop mode should execute when
+auto-hibernation is triggered. Normally, this is set to something like
+"/usr/sbin/hibernate".
+
+.IP "\fBAUTO_HIBERNATION_BATTERY_MINUTES\fP" 10
+The battery level threshold for auto-hibernation, in remaining minutes.
+Some batteries do not report a discharge rate, and on those batteries this
+option will not have any effect. Use the following battery charge-based options
+instead.
+
+.IP "\fBAUTO_HIBERNATION_BATTERY_CHARGE_MAH\fP" 10
+.IP "\fBAUTO_HIBERNATION_BATTERY_CHARGE_MWH\fP" 10
+The battery level threshold for auto-hibernation, in mAh or mWh, respectively.
+These values are only used for batteries that do not report a discharge rate.
+Also, which one of these values is used depends on the unit in which the
+battery reports. You can check what your battery reports by looking at the
+contents of /proc/acpi/battery/*/state.
+
 .IP "\fBCONTROL_START_STOP\fP" 10
 If this option is enabled, laptop mode tools will automatically start and stop
 daemons or other programs for you. The actual configuration of which daemons are to be

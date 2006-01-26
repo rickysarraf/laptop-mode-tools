@@ -20,9 +20,8 @@ case $1 in
 
   restart|reload|force-reload)
     set -e
-    echo "Restarting laptop mode:"
-    /usr/sbin/laptop_mode stop
-    /usr/sbin/laptop_mode start
+    echo -n "Restarting laptop mode: "
+    /usr/sbin/laptop_mode auto init force
     exit 0
     ;;
 

@@ -1,3 +1,39 @@
+laptop-mode-tools (1.21-1) unstable; urgency=low
+
+  * New upstream version 1.21.
+  * Fixed some installation issues.
+  * Fixed package description.
+  * Fixed kernel version detection.
+  * Restart service on upgrade.
+
+ -- Bart Samwel <bart@samwel.tk>  Thu, 26 Jan 2006 14:40:00 +0200
+
+laptop-mode-tools (1.20-1) unstable; urgency=low
+
+  * New upstream version 1.20.
+  * (Closes: #345417) When stopping laptop-mode-tools, the syslog.conf is 
+    always restored as a normal file. Only when the laptop-mode service is
+    started is the syslog.conf replaced by a link (of course only when
+    CONTROL_SYSLOG_CONF is enabled).
+  * (Closes: #341057) Typo fixed.
+  * (Closes: #348923) Laptop mode's output no longer truncates acpid's log
+    file. More of a bug in acpid, but it's nice to have it fixed.
+  * (Closes: #341322) Modified BIT FAT WARNING to indicate solution better.
+  * (Closes: #343967) Incorporated patch that should make DPMS standby
+    control work properly.
+  * (Closes: #345521) Fixed incorrect path in log message.
+  * (Closes: #345523) Fixed typo in config Shoudl -> Should.
+  * (Closes: #345808) Default for CONTROL_NOATIME set to 0.
+  * Create batt-start/stop, lm-ac-start/stop and nolm-ac-start/stop
+    directories at install time.
+  * Adjusted package description so that newer features are also mentioned.
+  * Support for sdparm (SCSI drives) added.
+  * Added dependency on sdparm.
+  * Removed dependency on powermgmt-base, as the package doesn't make use of
+    on_ac_power anymore.
+
+ -- Bart Samwel <bart@samwel.tk>  Wed, 25 Jan 2006 16:50:00 +0200
+
 laptop-mode-tools (1.11-1) unstable; urgency=low
 
   * New upstream version 1.11.
