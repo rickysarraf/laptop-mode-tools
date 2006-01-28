@@ -534,6 +534,19 @@ History
 			* Fixed laptop_mode output when state unchanged.
 			  The prefix "Laptop mode " was not printed.
 
+1.22	28 Jan 2006     * The SECOND, inevitable bugfix release after such
+			  a large release. :-)
+			* Fixed typo in laptop_mode that broke terminal
+			  powerdown control. (Blanking still worked though.)
+			* Added checks on whether the kernel sysctl settings
+			  were actually applied. "echo value > /proc/..."
+			  does not show errors, so failure was silent
+			  until now.
+			* Removed warnings on MAX_LOST_WORK_SECONDS > 85899.
+			  The real problem is in the kernel, I submitted
+			  patches to fix that problem.
+
+
 References
 ----------
 

@@ -1,3 +1,12 @@
+laptop-mode-tools (1.22-1) unstable; urgency=low
+
+  * New upstream version 1.22.
+  * (Closes: #350278) Fixed typo that broke terminal powerdown control.
+  * (Closes: #350280) Create batt-start/stop etc. config directories
+    in proper place (/etc/laptop-mode) instead of below the root.
+
+ -- Bart Samwel <bart@samwel.tk>  Sat, 28 Jan 2006 16:45:00 +0200
+
 laptop-mode-tools (1.21-1) unstable; urgency=low
 
   * New upstream version 1.21.
