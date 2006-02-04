@@ -26,7 +26,7 @@
 
 # The laptop mode tools version number. Extracted by the installer makefile
 # as well, so don't change the format!
-LMTVERSION=1.22
+LMTVERSION=1.23
 
 # This script is loaded from multiple scripts to set the config defaults
 # and to read the configuration on top of those. Only when the command is
@@ -62,7 +62,6 @@ CONTROL_HD_WRITECACHE=0
 NOLM_AC_HD_WRITECACHE=1
 NOLM_BATT_HD_WRITECACHE=0
 LM_HD_WRITECACHE=0
-ACPI_WITHOUT_AC_EVENTS=0
 LM_DIRTY_RATIO=60
 LM_DIRTY_BACKGROUND_RATIO=1
 NOLM_DIRTY_BACKGROUND_RATIO=10
@@ -570,8 +569,6 @@ if [ "$STATE" == "disabled" ] ; then
 	ACTIVATE=0
 fi
 
-
-
 # Check whether we are allowed to activate the data-loss-sensitive stuff.
 # If the battery charge is too low, we want to disable this, but not the
 # other power-saving stuff.
@@ -590,6 +587,10 @@ else
 			echo "Checking $BATT_INFO." >> $OUTPUT
 			ACTION="`cat $BATT_INFO | grep charging | cut -c 26-`"
 			REMAINING=`cat $BATT_INFO | grep "remaining capacity:" | sed  "s/.* \([0-9][0-9]* \).*/\1/" `
+			if [ -z "$REMAINING" ] ; then
+				echo "Battery does not report remainig capacity. Perhaps it is not present?" >> $OUTPUT
+				REMAINING=0
+			fi
 			IN_MAH=0
 			IN_MWH=0
 			if ( cat $BATT_INFO | grep mWh ) ; then
@@ -597,29 +598,34 @@ else
 			elif ( cat $BATT_INFO | grep mAh ) ; then
 	        		IN_MAH=1
 			fi
-			DO_HIBERNATE=0
-        		if [ "$ACTION" == "discharging" ] ; then
+			if [ "$ACTION" == "discharging" ] ; then
 				PRESENT_RATE=`cat $BATT_INFO | grep "present rate:" | sed  "s/.* \([0-9][0-9]* \).*/\1/" `
 				if [[ $PRESENT_RATE -ne 0 ]] ; then
-					if (($REMAINING * 60 / $PRESENT_RATE < $MINIMUM_BATTERY_MINUTES)) ; then
-						ACTIVATE_WITH_POSSIBLE_DATA_LOSS=0
+					if (($REMAINING * 60 / $PRESENT_RATE >= $MINIMUM_BATTERY_MINUTES)) ; then
+						ENOUGH_CHARGE=0
 					fi
-					if (($REMAINING * 60 / $PRESENT_RATE < $AUTO_HIBERNATION_BATTERY_MINUTES)) ; then
-						DO_HIBERNATE=1
+					if (($REMAINING * 60 / $PRESENT_RATE >= $AUTO_HIBERNATION_BATTERY_MINUTES)) ; then
+						ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
+					fi
+				elif [ "$IN_MAH" -ne 0 ] ; then
+					if [ "$REMAINING" -ge "$MINIMUM_BATTERY_CHARGE_MAH" ] ; then
+						ENOUGH_CHARGE=1
+					fi
+					if [ "$REMAINING" -ge "$AUTO_HIBERNATION_BATTERY_CHARGE_MAH" ] ; then
+						ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
+					fi					
+				elif [ "$IN_MWH" -ne 0 ] ; then
+					if [ "$REMAINING" -ge "$MINIMUM_BATTERY_CHARGE_MWH" ] ; then
+						ENOUGH_CHARGE=1
+					fi
+					if [ "$REMAINING" -ge "$AUTO_HIBERNATION_BATTERY_CHARGE_MWH" ] ; then
+						ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
 					fi
 				fi
-			fi
-			if [ "$IN_MAH" -ne 0 -a "$REMAINING" -gt "$MINIMUM_BATTERY_CHARGE_MAH" ] ; then
-				ENOUGH_CHARGE=1
-			fi
-			if [ "$IN_MAH" -ne 0 -a "$REMAINING" -gt "$AUTO_HIBERNATION_BATTERY_CHARGE_MAH" ] ; then
+			else
+				echo "Weird: not on AC but battery is charging???" >> $OUTPUT
 				ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
-			fi
-			if [ "$IN_MWH" -ne 0 -a "$REMAINING" -lt "$MINIMUM_BATTERY_CHARGE_MWH" ] ; then
 				ENOUGH_CHARGE=1
-			fi
-			if [ "$IN_MWH" -ne 0 -a "$REMAINING" -lt "$AUTO_HIBERNATION_BATTERY_CHARGE_MWH" ] ; then
-				ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
 			fi
 		done
 		if [ "$ENABLE_AUTO_HIBERNATION" -ne 0 -a $ENOUGH_CHARGE_TO_PREVENT_HIBERNATION -eq 0 ] ; then
@@ -654,7 +660,7 @@ if [ -f /var/run/laptop-mode-state ] ; then
 			if [ "$WAS_ACTIVE" -eq 1 ] ; then
 				echo -n "active [unchanged]."
 				if [ "$ACTIVATE_WITH_POSSIBLE_DATA_LOSS" -eq 0 ] ; then
-					echo -n " (Data-loss sensitive features disabled.)"
+					echo -n ' (Data-loss sensitive features disabled.)'
 				fi
 				echo
 			else
@@ -674,7 +680,7 @@ echo $ACTIVATE $ON_AC $ACTIVATE_WITH_POSSIBLE_DATA_LOSS > /var/run/laptop-mode-s
 if [ "$ACTIVATE" -eq 1 ] ; then
 	echo -n "$STATE, active."
 	if [ "$ACTIVATE_WITH_POSSIBLE_DATA_LOSS" -eq 0 ] ; then
-		echo -n " (Data-loss sensitive features disabled.)"
+		echo -n ' (Data-loss sensitive features disabled.)'
 	fi
 	echo
 else
@@ -1025,8 +1031,8 @@ fi
 # $2 = action (SDPARM/HDPARM/IDLE_TIMEOUT/POWERMGMT/WRITECACHE)
 is_capable() {
 	local dev=${1#/dev/}
-	local ID_MEDIA=
-	local ID_BUS=
+	local MEDIA=
+	local BUS=
 
 	HAVE_UDEVINFO=0
 	if [ -x "$(which udevinfo)" ] ; then
@@ -1042,67 +1048,69 @@ is_capable() {
 	# It assumes more or less recent udev (> 070)
 	if [ $HAVE_UDEVINFO -ne 0 ] ; then
 		echo -n "Querying $1 media type using udevinfo: " >> $OUTPUT
-		eval "$(udevinfo -q env -n $1 2> $OUTPUT | egrep '(ID_MEDIA=|ID_BUS=)' >> $OUTPUT 2>&1)"
-		if [ -n "$ID_MEDIA" -a -n "$ID_BUS" ] ; then
-			echo "type '$ID_MEDIA' on bus '$ID_BUS' detected" >> $OUTPUT
+		eval "$(udevinfo -q env -n $1 2> $OUTPUT | egrep '(ID_TYPE=|ID_BUS=)' >> $OUTPUT 2>&1)"
+		if [ -n "$ID_TYPE" -a -n "$ID_BUS" ] ; then
+			echo "type '$ID_TYPE on bus '$ID_BUS' detected" >> $OUTPUT
+			MEDIA=$ID_TYPE
+			BUS=$ID_BUS
 		else
 			echo "failed - udev not active?" >> $OUTPUT
 		fi
 	fi
 
-	if [ -z "$ID_MEDIA" ] ; then
+	if [ -z "$MEDIA" ] ; then
 		echo -n "Querying $1 media type using device name: " >> $OUTPUT
 		case $dev in
 			hd*)	# IDE device
 				if [ -r /proc/ide/$dev/media ]; then
-					ID_MEDIA="$(cat /proc/ide/$dev/media)"
-					ID_BUS=ata
-					if [ "$ID_MEDIA" = cdrom ] ; then
-						ID_MEDIA=cd
+					MEDIA="$(cat /proc/ide/$dev/media)"
+					BUS=ata
+					if [ "$MEDIA" = cdrom ] ; then
+						MEDIA=cd
 					fi
 				fi
 			;;
 			sd*)	# SCSI disk
 				# No need to check, sd is always SCSI disk
-				ID_MEDIA=disk
-				ID_BUS=scsi
+				MEDIA=disk
+				BUS=scsi
 			;;
 			sr* | scd* )
 				# No need to check, sr or scd is always SCSI CD-ROM
-				ID_MEDIA=cd
-				ID_BUS=scsi
+				MEDIA=cd
+				BUS=scsi
 			;;
 
 		esac
-		if [ -n "$ID_MEDIA" ] ; then
-			echo "type '$ID_MEDIA' on bus '$ID_BUS' detected" >> $OUTPUT
+		if [ -n "$MEDIA" ] ; then
+			echo "type '$MEDIA' on bus '$BUS' detected" >> $OUTPUT
 		else
 			echo "failed - unknown name" >> $OUTPUT
 		fi
 	fi
 
-	if [ -z "$ID_MEDIA" ] ; then
+	if [ -z "$MEDIA" ] ; then
 		if [ -x "$(which hdparm)" ]; then
 			echo -n "Querying $1 type using hdparm: " >> $OUTPUT
 			if hdparm -I $1 2> $OUTPUT | grep -q CD-ROM >> $OUTPUT 2>&1 ; then
-				ID_MEDIA=cd
+				MEDIA=cd
 			else
-				ID_MEDIA=disk
+				MEDIA=disk
 			fi
-			ID_BUS=ata # what should we do?
-			echo "type '$ID_MEDIA' on bus '$ID_BUS' detected" >> $OUTPUT
+			BUS=ata # or acts like it anyway, because hdparm supports it.
+			echo "type '$MEDIA' on bus '$BUS' detected" >> $OUTPUT
 		fi
 	fi
 
 	# Sanity check
-	if [ -z "$ID_MEDIA" -o -z "$ID_BUS" ] ; then
+	if [ -z "$MEDIA" -o -z "$BUS" ] ; then
 		echo "Querying $1 type - unknown type or bus, disabling hdparm/sdparm" >> $OUTPUT
 		return 1
 	fi
 
 	# Now check what capabilities we support for the
 	# various media and bus types.
-	case "$ID_MEDIA:$ID_BUS:$2" in
+	case "$MEDIA:$BUS:$2" in
 		# Although CD-ROM drives usually support
 		# idle timeout settings, they don't usually
 		# support very low values, and we don't want

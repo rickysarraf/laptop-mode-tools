@@ -1,3 +1,14 @@
+laptop-mode-tools (1.23-1) unstable; urgency=low
+
+  * New upstream version 1.23.
+  * (Closes: #350518) Fixed auto-hibernation.
+  * (Closes: #350520) Cleared up relationship between CONTROL_CPU_FREQUENCY
+    and the CPU governor settings in the laptop-mode.conf manpage.
+  * (Closes: #350983) Fixed media detection code that uses udevinfo.
+  * (Closes: #351351) Fixed handling of double battery slots.
+
+ -- Bart Samwel <bart@samwel.tk>  Sat, 04 Feb 2006 13:30:00 +0200
+
 laptop-mode-tools (1.22-1) unstable; urgency=low
 
   * New upstream version 1.22.
