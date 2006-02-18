@@ -1,3 +1,18 @@
+laptop-mode-tools (1.27-1) unstable; urgency=low
+
+  * New upstream version 1.27.
+  * Additional fixes for #350518 and #351351.
+  * (Closes: #353028) In laptop-mode.conf, the fastest processor speed
+    was called "highest" while it should have been "fastest".
+  * (Closes: #351597) Fixed incorrect references to "X-Windows". Not in
+    the revision history because that is history, and history can't be
+    changed. :-)
+  * (Closes: #353027, #352647) Data loss sensitive features not disabled
+    when battery reports a discharge rate.
+  * Included FAQ and revision history as documentation.
+
+ -- Bart Samwel <bart@samwel.tk>  Sat, 18 Feb 2006 12:45:00 +0200
+
 laptop-mode-tools (1.23-1) unstable; urgency=low
 
   * New upstream version 1.23.
