@@ -1,3 +1,12 @@
+laptop-mode-tools (1.30-1) unstable; urgency=low
+
+  * New upstream version 1.30.
+  * Included FAQ and revision history as text documentation as well.
+  * (Closes: #353567) Writecache was disabled when laptop mode was
+    disabled. Thanks to Chung-chieh Shan (AKA Ken) for the patch.
+
+ -- Bart Samwel <bart@samwel.tk>  Thu, 23 Feb 2006 19:20:00 +0200
+
 laptop-mode-tools (1.27-1) unstable; urgency=low
 
   * New upstream version 1.27.

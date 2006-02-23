@@ -69,7 +69,7 @@ binary-arch: build install
 binary-indep: build install
 	dh_testdir
 	dh_testroot
-	dh_installchangelogs 
+	dh_installchangelogs Documentation/revision-history.txt
 	dh_installdocs
 #	dh_installexamples
 #	dh_install

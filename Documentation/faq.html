@@ -6,142 +6,168 @@
   <title>Laptop Mode / Laptop Mode Tools FAQ</title>
 </head>
 <body>
-Return to the <a href="../index.html">Laptop Mode home page</a>, the <a
- href="index.html">Laptop Mode Tools home page</a> or to <a
- href="../../index.html">Bart Samwel's home page</a>.<br>
+<!--NOTINTEXT-->Return to the <a href="../index.html">Laptop Mode home page</a>, the
+<!--NOTINTEXT--><a href="index.html">Laptop Mode Tools home page</a> or to 
+<!--NOTINTEXT--><a href="../../index.html">Bart Samwel's home page</a>.<br>
 
 
-<h1>
+<h1 style="margin-bottom: 0px;">
 	Laptop Mode and Laptop Mode Tools FAQ
 </h1>
+<br>
 
 
-<h2>
+<h2 style="margin-top: 0px; margin-bottom: 0px;">
 	1. Things You Might Want To Know
 </h2>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	Linux Journal article
 </h3>
+<br>
 
-There's an article on Linux September 2004 issue, or online <a href="http://www.linuxjournal.com/article/7539">here</a>.
+There's an article in the Linux Journal September 2004 issue.
+It can be found online at <a href="http://www.linuxjournal.com/article/7539">http://www.linuxjournal.com/article/7539</a>.
 It's not really up-to-date anymore BTW. The most important conclusion from the
 article is that it doesn't really pay to increase the spun-down time over a
 minute. I often get mails in which people tell me that they want to go up to
 one hour or more without disk activity. This is nice for noise reduction purposes,
 but not for saving power.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	Spinning Down May Kill Hard Drives
 </h3>
+<br>
 
 Desktop hard drives are usually rated for only 40,000-50,000 spinups,
 and one spinup every 10 minutes will kill your 40,000-spinup HD in 277 days.
 So this is NOT recommended for server use, unless you increase the spinup
 interval dramatically, to say once every hour or two. Laptop hard drives are
 usually rated for around 300,000 spinups, so those will last about 2083 days or
-6 years if you have them powered on 24-7.
+6 years if you have them powered on 24-7.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	If my machine crashes or runs out of power, will I lose all my work?
 </h3>
+<br>
 
 If you have laptop mode enabled and your machine crashes, then you will lose up
 to MAX_LOST_WORK_SECONDS seconds of work. If you really need to have something
 written to disk, issue the "sync" command. If you have laptop mode enabled
 and your machine runs out of power, you will not lose as much work (provided
 you have an ACPI laptop, as most current PC laptops are) because laptop mode
-is automatically disabled when the battery almost runs out.
+is automatically disabled when the battery almost runs out.<br>
+<br>
 
-<h2>
+<h2 style="margin-top: 0px; margin-bottom: 0px;">
 	2. Relationship with Other Packages
 </h2>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	What does all this have to do with Smart Spindown?
 </h3>
+<br>
 
 Nothing really. You use Smart Spindown if your hard drive can't spin
 down by itself, or if you're irritated by repeated spindown attempts
 while you're actually actively using the computer and don't want
 spindowns at all. It's not well-integrated with Laptop Mode Tools and
 it isn't maintained at the moment, so I'd advise against using it. :)<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	What is the relationship between Laptop Mode Tools and the script
 	in the kernel documentation?
 </h3>
+<br>
 
 Laptop Mode Tools is a fork of the script in the kernel documentation.
 The script in the kernel documentation is currently pretty much
 unmaintained AFAIK, so I don't recommend using it.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	What is the relationship between the Ubuntu package "laptop-mode"
 	and the Debian package "laptop-mode-tools"?
 </h3>
+<br>
 
-There is a big thread about this <a
- href="http://ubuntuforums.org/showthread.php?t=36976&amp;page=1">here</a>
-on ubuntuforums. Ubuntu has a rather outdated package for controlling
+There is a big thread about this on ubuntuforums,
+<a href="http://ubuntuforums.org/showthread.php?t=36976">http://ubuntuforums.org/showthread.php?t=36976</a>
+. Ubuntu has a rather outdated package for controlling
 laptop mode, based on the aforementioned kernel documentation script.
 Laptop mode tools basically is a much more recent version of the same
 code. Ubuntu apparently also has laptop-mode-tools available, so I
 advise you to use this package instead of laptop-mode. If it's not in
 the Ubuntu repository, you can download it from a Debian apt source or
 from the laptop mode tools homepage.<br>
-<span style="font-weight: bold;"></span>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	How does Laptop Mode Tools relate to noflushd?
 </h3>
+<br>
 
 It doesn't. Don't install both together. Noflushd does the same thing for
 your disks as laptop mode tools if you don't run a journaling filesystem
 such as ext3, ReiserFS or XFS. If you do, Laptop Mode Tools is currently your
-only option.
+only option.<br>
+<br>
 
 
-<h2>
+<h2 style="margin-top: 0px; margin-bottom: 0px;">
 	3. Is Laptop Mode Enabled?
 </h2>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	How do I check if laptop mode is enabled?
 </h3>
+<br>
 
 Do <span style="font-family: monospace;">cat /proc/sys/vm/laptop_mode</span>.
 If it contains a nonzero value, then laptop mode is enabled, if it says
 0, then it isn't.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	What's <span style="font-family: monospace;">/var/run/laptop-mode-enabled</span>
 	got to do with things?
 </h3>
+<br>
 
 Well, this file is created and destroyed by the
 <span style="font-family: monospace;">laptop-mode</span>
 init script to enable/disable laptop mode activity. If this file is not present,
 then laptop mode tools will not do a thing except disable itself, even when you
 unplug your computer from the mains.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	And what about <span style="font-family: monospace;">/etc/default/laptop-mode</span>?
 </h3>
+<br>
 
 That's only supported for backward compatibility with the Ubuntu <span
  style="font-family: monospace;">laptop-mode</span> package. It
 contains a setting using which you can enable or disable laptop mode
 entirely.<br>
+<br>
 
-<h2>
+<h2 style="margin-top: 0px; margin-bottom: 0px;">
 	4. Configuration Questions / Issues
 </h2>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I have two hard drives, can I configure Laptop Mode to affect only
 	one of them?
 </h3>
+<br>
 
 Set HD="/dev/hdX /dev/hdY" in <span style="font-style: italic;">/etc/laptop-mode/laptop-mode.conf</span>,
 where /dev/hdX and /dev/hdY are the device names that you want laptop
@@ -150,12 +176,14 @@ mode to affect. This doesn't quite work though: the kernel switch
 also limit which partitions are affected by the remounting, using the
 PARTITIONS configuration setting, but again, this doesn't fully
 disable laptop mode for the other partitions.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I set PARTITIONS and now it doesn't work anymore
 	<span style="font-style: italic;">at all</span>.
 </h3>
- 
+<br>
+
 You have to include the default partitions (the partitions of the
 drives listed in the HD configuration setting) as well. In version 1.06
 and higher you can use the "auto" keyword to
@@ -164,10 +192,12 @@ means "partitions that contain the device name of a hard drive in HD",
 i.e. if your partition is /dev/hda3 and you have HD=/dev/hda, then
 /dev/hda3 is part of the default partitions, but if it is aptly named
 /dev/hdx7 then it isn't. :)<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I set REMOUNT_PARTITIONS to "/ /mnt /usr" and it doesn't work.
 </h3>
+<br>
 
 You have to include the<span style="font-style: italic;"> </span>partitions'
 <span style="font-style: italic;">devices</span>, not their mount
@@ -176,10 +206,12 @@ using version 1.06 or higher then you don't have this problem, as this
 version supports mount points as well as device names in
 REMOUNT_PARTITIONS (or PARTITIONS, as it's called in the new config
 file format introduced in version 1.07).<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	Why does syslogd sync all the time? Can I turn this off?
 </h3>
+<br>
 
 Yes, you can. In syslog.conf, you have to place a dash (-) before the
 log file name, e.g. the line <span style="font-family: monospace;">kern.*
@@ -200,17 +232,20 @@ based on the power and laptop mode state. After running <span
  style="font-family: monospace;">lm-syslog-setup</span>, you can
 perhaps modify the "battery" version of the syslog.conf so that it
 never syncs, while leaving the syncs intact when you're on AC.<br>
+<br>
 
 
 
-<h2>
+<h2 style="margin-top: 0px; margin-bottom: 0px;">
 	5. Spinup Debugging
 </h2>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	My disk spins up all the time and I have no clue what causes this.
 	Can I debug this?
 </h3>
+<br>
 
 Yes, you can. But first, check that you have modified your syslog.conf
 to not sync, as described in the next question. To debug disk activity,
@@ -246,15 +281,18 @@ install the services' init scripts into laptop mode's new
 stopped when you are working on battery.<span
  style="font-family: monospace;"></span><span
  style="font-weight: bold; font-style: italic;"></span><br>
- 
+ <br>
 
-<h2>
+
+<h2 style="margin-top: 0px; margin-bottom: 0px;">
 	6. Common Problems
 </h2>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	When I start laptop mode, it complains about an unknown mount option.
 </h3>
+<br>
 
 <ul>
   <li><span style="font-style: italic; font-weight: bold;">Least likely
@@ -291,11 +329,13 @@ you do. I've added a BIG FAT WARNING text when this happens in version
 1.06 of laptop mode tools.<br>
   </li>
 </ul>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	My log / laptop_mode output says <span style="font-style: italic;">hdc:
 	drive_cmd: status=0x51 { DriveReady SeekComplete Error }</span>
 </h3>
+<br>
 
 Then hdc is probably not a hard drive, nor a CD-ROM, and you should
 remove it from the HD parameter in /etc/laptop-mode/laptop-mode.conf.
@@ -303,36 +343,46 @@ Fortunately, this doesn't actually break anything, so you can simply
 ignore the error messages as well. Recent versions of laptop-mode-tools
 correctly autodetect CD-ROM drives, so the error messages should be gone
 if you upgrade to the most recent version.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I have an SATA disk and it doesn't work.
 </h3>
+<br>
 
 Spindown timeouts don't currently work on SATA drives, because the
 Linux kernel does not support that properly. There are patches available
-that add this support. Check out <a href="http://www.thinkwiki.org/wiki/Problems_with_SATA_and_Linux">this page</a> for all SATA-on-Linux problems. For laptop mode to work, you want the libata_passthru patch. It will be included
+that add this support. Check out 
+<a href="http://www.thinkwiki.org/wiki/Problems_with_SATA_and_Linux">http://www.thinkwiki.org/wiki/Problems_with_SATA_and_Linux</a>
+for all SATA-on-Linux problems. For laptop mode to work, you want the libata_passthru patch. It will be included
 in the Linux kernel starting from version 2.6.15. Note: You also need a
-recent version of hdparm in order to make this work!
+recent version of hdparm in order to make this work!<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I have a SCSI disk and it doesn't work.
 </h3>
+<br>
 
 Starting from version 1.20 laptop-mode-tools supports SCSI drives.
-You have to make sure you have sdparm installed though!
+You have to make sure you have sdparm installed though!<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I run Slackware and Laptop Mode isn't initialized correctly on boot.
 </h3>
+<br>
 
 This is caused by the fact that Slackware doesn't follow the Filesystem Hierarchy Standard
 and it doesn't completely clear /var/run on boot. It will work when you include a call to
-<pre>/etc/rc.d/init.d/laptop-mode restart</pre> in your rc.local.
+<pre>/etc/rc.d/init.d/laptop-mode restart</pre> in your rc.local.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I have an Apple notebook, and when I unplug the AC adapter Laptop
 	Mode isn't enabled automatically.
 </h3>
+<br>
 
 If you are running <span style="font-style: italic;">pmud</span>, then
 you need to have the line "/usr/sbin/laptop_mode auto" in the file
@@ -340,20 +390,24 @@ you need to have the line "/usr/sbin/laptop_mode auto" in the file
 just haven't had any reports that this actually works so be warned.
 Versions 1.05 and up also install <span style="font-style: italic;">pbbuttonsd</span>
 support, so that should work fine as well. Report back to me if it doesn't!<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	My system gets horribly slow!
 </h3>
+<br>
 
 If you don't have that much RAM, you probably want to consider lowering
 the READAHEAD value in <span style="font-style: italic;">/etc/laptop-mode/laptop-mode.conf</span>.
 The default used to be 8MB, it was lowered to 3MB in version 1.05 for
 exactly this reason.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I upgraded to version 1.06 or higher and hibernation no longer
 	works / is horribly slow! What causes this?
 </h3>
+<br>
 
 This is caused by the introduction of write caching control. Apparently
 disbling the write cache makes some drives horribly slow. Set
@@ -361,29 +415,35 @@ DO_WRITECACHE=0 (version 1.06) or CONTROL_HD_WRITECACHE=0 (version 1.07
 upward) to fix this. In a future version, this may be fixed by only
 disabling the write caches when the battery level is low. Note that
 writecache control is disabled by default in more recent versions.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I've set LM_BATT_HD_IDLE_TIMEOUT_SECONDS to 20 seconds, but the drive
 	spins down after 5 seconds, what's going on?
 </h3>
+<br>
 
 Some drives override the idle timeout setting (hdparm -S) when you also
 set an aggressive power management level (hdparm -B). Set
 CONTROL_HD_POWERMGMT=0 (supported from version 1.07) to stop laptop
 mode tools from fiddling with the HD powermanagement setting.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I've set LM_BATT_HD_IDLE_TIMEOUT_SECONDS to 5 seconds, but the drive
 	doesn't spin down at all.
 </h3>
+<br>
 
 Well, some drives have a specific minimum to the idle timeout values they
 support. Try increasing the value to 120 seconds and see if that works, then
-work your way back to the lowest value that still works.
+work your way back to the lowest value that still works.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I experience system freezes every once in a while, is this normal?
 </h3>
+<br>
 
 This is a bug in hardware or the Linux kernel,
 triggered by something laptop mode tools does. Try setting
@@ -391,14 +451,16 @@ CONTROL_HD_POWERMGMT=0. This fixes the freezes for some people.
 The default for CONTROL_HD_POWERMGMT was changed to 0 in version 1.11
 for exactly this reason. Otherwise, for now, downgrade to a kernel
 2.6.10 or earlier.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	Laptop mode causes filesystem corruption.
 </h3>
+<br>
 
 There has been a lengthy thread on the Linux Kernel mailing list about this,
 and the cause was determined to be the ipw2200 wireless network driver,
-version 1.0.8 (<a href="http://bughost.org/bugzilla/show_bug.cgi?id=821">bug report here</a>).
+version 1.0.8 (<a href="http://bughost.org/bugzilla/show_bug.cgi?id=821">http://bughost.org/bugzilla/show_bug.cgi?id=821</a>).
 This driver causes random memory corruption after some amount of network
 activity, and it will write a message "Firmware error detected.  Restarting."
 to the kernel output. The memory corruption only happens the first time
@@ -407,22 +469,26 @@ options set), and can corrupt pretty much anything, including filesystem
 (meta)data that resides in memory. The chance that the overwritten data is,
 in fact, filesystem data is larger when you're running laptop mode, because
 laptop mode keeps filesystem data in memory for a longer period of time, thereby
-increasing the proportion of memory that contains filesystem data.</br>
+increasing the proportion of memory that contains filesystem data.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I have an LVM partition and it doesn't get remounted.
 </h3>
+<br>
 
 This could be because laptop mode tools does not notice that the LVM
 partitions are on one of the hard drives that are listed in the HD
 configuration setting. You should list the devices by hand in the
 PARTITIONS configuration setting. (But: also check out the items on
 this configuration setting in the Configuration section of the FAQ!)<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I started using SELinux / upgraded to Fedora Core 4 and now Laptop
 	Mode doesn't start when I unplug the power cord.
 </h3>
+<br>
 
 This is caused by SELinux controlling acpid / apmd. How to change this
 in FC4 (contributed by Vesko T. Tomov):<br>
@@ -438,19 +504,23 @@ and click OK<br>
   <li>Restart acpid<br>
   </li>
 </ol>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I run a 2.6.12 Linux kernel. Why does Laptop Mode no longer start
 	when I close the lid?
 </h3>
+<br>
 
 Some guy decided to delete the whole /proc/acpi/buttons directory,
 without creating a replacement. It was reintroduced in 2.6.13, so I
 suggest that you upgrade.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	Why doesn't MUTT notice incoming mail anymore?
 </h3>
+<br>
 
 That's because Laptop Mode Tools remounts your filesystems with the
 "noatime" option, which prevents the updating of access times, while
@@ -458,49 +528,60 @@ mutt is one of the few programs that actually <span
  style="font-style: italic;">use</span> the access times. Set
 DO_REMOUNT_NOATIME=0 (CONTROL_NOATIME in recent versions) in laptop-mode.conf
 to fix this. Note that the default for this option has been changed to 0 recently.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	Laptop mode stops working after I resume from hibernate.
 </h3>
+<br>
 
 Well, you'll have to restart the laptop-mode service after resuming from
 hibernation. The hibernate configuration file has support for starting/stopping
-services, you can use that.
+services, you can use that.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	After the X screensaver has kicked in once, my X screen blanking
 	settings are reset.
 </h3>
+<br>
 
 Yes, xscreensaver resets the X screen blanking settings. I'm trying to
-figure out how to fix this. Any ideas? Send me an e-mail!
+figure out how to fix this. Any ideas? Send me an e-mail!<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I monitor my drives using SMART, and my drive won't spin down.
 </h3>
+<br>
 
 Disable automatic offline testing with "smartctl -o 0". It prevents some
-drives from spinning down properly.
+drives from spinning down properly.<br>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	One of my ext3/reiserfs partitions doesn't get remounted with the
 	commit= option.
 </h3>
+<br>
 
 Check if it is listed as type "auto" in fstab. Laptop mode tools cannot currently
 detect the filesystem type if it is mounted as type "auto". If you desperately
-need this, drop me a line.
+need this, drop me a line.<br>
+<br>
 
 
-<h2>
+<h2 style="margin-top: 0px; margin-bottom: 0px;">
 	7. Laptop Mode Tools Development / Contribution
 </h2>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	What are the currently outstanding wishlist items that I shouldn't
 	(or perhaps <span style="font-style: italic;">should</span>) bug the
 	maintainer about?
 </h3>
+<br>
 
 <ol>
   <li>Not installing pbbuttonsd support on PC hardware, and not
@@ -514,14 +595,22 @@ mode, stop laptop mode and check whether the noatime is still there --
 and mail me if it isn't. Thanks!
   </li>
 </ol>
-<h3>Is there a Laptop Mode mailing list?</h3>
+<br>
+
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
+	Is there a Laptop Mode mailing list?
+</h3>
+<br>
+
 No. I'll create one if there is a lot of demand though.<br>
+<br>
 
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I have written this great library called libnosync, will you
 	include it?
 </h3>
+<br>
 
 You wouldn't be the first. This library can be found in various
 incarnations on the web, and I think there are at least half a dozen
@@ -534,14 +623,15 @@ plans to build a clean, configurable version of this library (which
 would allow control at the user and process level, i.e. "disallow sync
 only for emacs and vi, but not when they're run by root" and which
 would be able to report all syncs to a log file). This would become a
-separate package though!<span style="font-weight: bold;"><br>
-</span>
+separate package though!<br>
+<br>
 
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I have a great idea for saving more power. Will you include it in
 	Laptop Mode Tools?
 </h3>
+<br>
 
 If you can write it as a plugin, to be placed in <span
  style="font-style: italic;">/etc/laptop-mode/batt-start</span> or the
@@ -549,19 +639,24 @@ like, then you can put it on the web yourself, and I'll gladly link to
 your site. I'll even put it on my site, if you don't have a website to
 put it on. If it's more complicated than that, or if it will benefit a
 lot of people, then I'll consider including it.<br>
+<br>
 
 
-<h2>
+<h2 style="margin-top: 0px; margin-bottom: 0px;">
 	8. Other Questions
 </h2>
+<br>
 
-<h3>
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	What if my question isn't in here?
 </h3>
+<br>
 
 Read the manual pages (the one you want to read is the one called <span
  style="font-style: italic;">laptop-mode.conf</span>). If that doesn't
 give you the answer, contact <a href="mailto:bart@samwel.tk">Bart
-Samwel</a>.<br>
+Samwel (bart@samwel.tk)</a>.<br>
+<br>
+
 </body>
 <script src="http://www.google-analytics.com/urchin.js" type="text/javascript"></script><script type="text/javascript"> _uacct = "UA-62629-3"; urchinTracker(); </script> </html>
