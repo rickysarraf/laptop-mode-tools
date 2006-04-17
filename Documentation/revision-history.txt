@@ -1,4 +1,28 @@
 
+1.31 -- 17 April 2006
+
+    * Removed incorrect assumption that gawk's asort() could be used.
+    * Added /dev/mapper/* to the default values for PARTITIONS. This ought
+      to make the default configuration work with Device Mapper devices.
+      Note that /dev/mapper/* hasn't been added to the "auto" list, it's
+      really a separate entry in the default, which is now "auto /dev/
+      mapper/*". This means that older configurations are not affected by
+      this change.
+    * Got rid of ^M characters that I'd inserted into some files by mistake.
+    * Installer now deals correctly with the case that /etc/rc.d is a link
+      to /etc/init.d, as in SuSE 10, and other cases where some of the
+      standard init script directories are links and some are files. The
+      installer now prefers non-link directories over links.
+    * Added config option ASSUME_SCSI_IS_SATA, which is enabled by default.
+      When this option is enabled, laptop mode tools will regard SCSI drives
+      as SATA drives and control them using hdparm instead of sdparm. This
+      stuff is really a mess -- ATA CD-ROM drives can be controlled only
+      using sdparm (but fortunately laptop mode tools currently ignores CD
+      drives), drives that seem like SCSI drives can be controlled only with
+      hdparm, and I really wouldn't know about USB drives. If anyone has a
+      USB drive and cares to tell me how to spin it down, please drop me a
+      note!
+
 1.30 -- 23 February 2006
 
     * Fixed /dev/null vs. /dev/nul typo.

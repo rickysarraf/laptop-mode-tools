@@ -68,6 +68,11 @@ operate upon. Separate the partitions or mount points by spaces. You can
 include the entry "auto" to stand for the partitions on the hard drives
 specified in the HD option.
  
+.IP "\fBASSUME_SCSI_IS_SATA\fP" 10
+This option, enabled by default, tells laptop mode tools to assume that a
+device /dev/sdX is a SATA device, and that it should be controlled using
+hdparm. If your /dev/sdX drives are really SCSI drives, disable this option.
+
 .IP "\fBLM_BATT_MAX_LOST_WORK_SECONDS\fP" 10 
 .IP "\fBLM_AC_MAX_LOST_WORK_SECONDS\fP" 10 
 The maximum number of seconds worth of data that you can lose when power runs out or when the

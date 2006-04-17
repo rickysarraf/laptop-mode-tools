@@ -1,3 +1,12 @@
+laptop-mode-tools (1.31-1) unstable; urgency=low
+
+  * New upstream version 1.31.
+  * (Closes: #354751) Depended on gawk, now works with any awk.
+  * (Closes: #356553) Add /dev/mapper/* to default partitions list.
+  * (Closes: #362261) Strip ^M from various files.
+
+ -- Bart Samwel <bart@samwel.tk>  Sun, 17 Apr 2006 03:00:00 +0200
+
 laptop-mode-tools (1.30-1) unstable; urgency=low
 
   * New upstream version 1.30.

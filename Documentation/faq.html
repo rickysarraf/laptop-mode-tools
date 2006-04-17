@@ -37,6 +37,17 @@ but not for saving power.<br>
 <br>
 
 <h3 style="margin-top: 0px; margin-bottom: 0px;">
+	FOSDEM 2006 presentation
+</h3>
+<br>
+
+I did a talk on power saving, Laptop Mode and the Laptop Mode Tools at FOSDEM
+2006. A pdf version of the presentation can be downloaded
+<a href="presentations/Laptop Mode FOSDEM 2006.pdf">here</a>.<br>
+<br>
+
+
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
 	Spinning Down May Kill Hard Drives
 </h3>
 <br>
@@ -158,10 +169,22 @@ contains a setting using which you can enable or disable laptop mode
 entirely.<br>
 <br>
 
+
 <h2 style="margin-top: 0px; margin-bottom: 0px;">
 	4. Configuration Questions / Issues
 </h2>
 <br>
+
+<h3 style="margin-top: 0px; margin-bottom: 0px;">
+	Can I force laptop mode on/off?
+</h3>
+<br>
+
+Yes, kind of. If you want to manually control laptop mode, you need to set all ENABLE_LAPTOP_MODE_* to 1, and then control laptop mode by manually calling the <span style="font-style: italic;">/etc/init.d/laptop-mode</span> script with the "start" and "stop" arguments.<br>
+<br>
+Note that the <span style="font-style: italic;">/usr/sbin/laptop_mode</span> command does not support the "start" and "stop" commands anymore. These commands interfere with the low-battery detection code, and they default to "auto" for that reason. This design flaw will be corrected by the 2.x major release, which will feature a profile-based configuration system that will allow manual profile switching without interfering with the low-battery detection code.<br>
+<br>
+
 
 <h3 style="margin-top: 0px; margin-bottom: 0px;">
 	I have two hard drives, can I configure Laptop Mode to affect only

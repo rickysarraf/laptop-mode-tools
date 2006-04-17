@@ -12,8 +12,6 @@ version:
 	@echo $(VERSION)
 
 dist:
-	if [ `whoami` == "bsamwel" ] ; then cp ~/public_html/laptop_mode/tools/faq.html Documentation ; fi
-	if [ `whoami` == "bsamwel" ] ; then cp ~/public_html/laptop_mode/tools/revision-history.html Documentation ; fi
 	cat Documentation/revision-history.html | grep -v '<!--NOTINTEXT-->' | html2text -nobs -width 76 > Documentation/revision-history.txt
 	cat Documentation/faq.html | grep -v '<!--NOTINTEXT-->' | html2text -nobs -width 76 > Documentation/faq.txt
 	rm -rf ../dist/laptop-mode-tools-$(VERSION)
@@ -23,6 +21,9 @@ dist:
 	rm -rf `find ../dist/laptop-mode-tools-$(VERSION) -name .svn`
 	cd ../dist && tar cvzf laptop-mode-tools_$(VERSION).tar.gz laptop-mode-tools-$(VERSION)
 	rm -rf ../dist/laptop-mode-tools-$(VERSION)
+	# If you need to do some stuff after a release, but you don't want to make this
+	# public, put a laptop-mode-tools-postmakedist somewhere in your path.
+	if [ `which laptop-mode-tools-postmakedist` ] ; then laptop-mode-tools-postmakedist $(VERSION) ; fi
 
 install:
 	./install.sh

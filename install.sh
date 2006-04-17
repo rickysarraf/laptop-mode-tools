@@ -6,7 +6,15 @@
 MAN_D=/usr/local/man/man8
 
 if [ "$INIT_D" == "" ] ; then
-	if [ -d /etc/rc.d/init.d ] ; then
+	# Try non-link directories first, then try links. This helps if one of
+	# the locations is linked to another, which is the case on some distros.
+	if [ -d /etc/rc.d/init.d -a ! -L /etc/rc.d/init.d ] ; then
+		INIT_D=/etc/rc.d/init.d
+	elif [ -d /etc/rc.d -a ! -L /etc/rc.d -a ! -d /etc/rc.d/init.d ] ; then
+		INIT_D=/etc/rc.d
+	elif [ -d /etc/init.d -a ! -L /etc/init.d ] ; then
+		INIT_D=/etc/init.d
+	elif [ -d /etc/rc.d/init.d ] ; then
 		INIT_D=/etc/rc.d/init.d
 	elif [ -d /etc/rc.d ] ; then
 		INIT_D=/etc/rc.d
