@@ -20,6 +20,24 @@ they are filtered by html2text for the textual release notes. They are
 optimized to look OK rendered as HTML as well as in html2text-converted form! -->
 
 <br>
+<span style="font-weight: bold;">1.32</span> -- 6 October 2006<br>
+<br>
+<ul style="margin-top: 0px; margin-bottom: 0px;">
+<li>CPU frequency settings now affect all CPUs instead of just CPU #0.</li>
+<li>The init script output now uses LSB logging functionality. (Thanks David Härdeman!)</li>
+<li>Original mount options for filesystems were not correctly restored, causing mounts to look like atime when they were actually originally noatime. (Thanks Karl Tomlinson, Remy Blank!)</li>
+<li>Calls to &quot;blockdev&quot; now use the full path, in case /sbin is not in the path.</li>
+<li>If multiple binaries for &quot;xset&quot; are found, use the first one instead of applying the settings using each binary found. (Thanks Cyrill Helg!)</li>
+<li>Correctly figure out screen to apply DPMI settings to. (Thanks Cyrill Helg!)</li>
+<li>Increased default HD idle timeout to 20 seconds (from 5 seconds). (I'd appreciate some feedback on good values for this setting!)</li>
+<li>Changed restart, reload and force-reload behaviour to forcibly disable and stop laptop mode, remove all stored state files in /var/run, and then enable and start laptop mode again. This is supposed to make things work better when rebooting on Slackware, where users have been instructed to put "/etc/rc.d/init.d/laptop-mode restart" in rc.local.</li>
+<li>The FAQ now includes a "date last updated" line.</li>
+<li>Fixed terminal powerdown/blanking default values. (Thanks Jose!)</li>
+<li>Modprobe CPU frequency governor modules before attempting to set the governor.</li>
+<li>Don't redirect blockdev error output to /dev/null.</li>
+</ul>
+
+<br>
 <span style="font-weight: bold;">1.31</span> -- 17 April 2006<br>
 <br>
 <ul style="margin-top: 0px; margin-bottom: 0px;">

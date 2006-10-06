@@ -1,3 +1,12 @@
+laptop-mode-tools (1.32-1) unstable; urgency=low
+
+  * New upstream version 1.32.
+  * (Closes: #366220) Modprobe frequency governor before using it.
+  * (Closes: #370118) Correctly restore mount options.
+  * (Closes: #384899) Added LSB logging for init script. Added dependency to lsb-base.
+
+ -- Bart Samwel <bart@samwel.tk>  Fri, 6 Oct 2006 12:00:00 +0200
+
 laptop-mode-tools (1.31-1) unstable; urgency=low
 
   * New upstream version 1.31.
