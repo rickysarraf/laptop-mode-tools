@@ -1,9 +1,59 @@
+1.33 -- 19 May 2007
 
+    * LSB logging functions fixed. Apparently the stuff that was submitted
+      by David was Debian-specific, so it would only work on Debian. I now 
+      fixed the "normal" script to use the real LSB functions, while the Debian
+      diff contains the prettier Debian-only versions. Thanks to all who
+      reported this.
+    * PARTITIONS didn't support wildcards. Now it does, thanks to a nice
+      clean patch by Mikko Rapeli. (Debian BTS #394557.)
+    * Laptop mode state is now restored on resume for systems using
+      pbbuttonsd, thanks to a patch from John Wright. (Debian BTS #398179.)
+    * The FAQ has been removed from the package, as is the HTML version of
+      the revision history. For now, only the text version of the revision
+      history remains. The reason for this is that previously, I generated
+      all of these from a common source. Now, however, I can't do that
+      anymore since the HTML must satisfy the syntax accepted by the CMS
+      used for the web site. Perhaps it will be back some day when I
+      generate everything using some XSLT or something.
+    * Fixed a bug in the DPMS standby calculation code that caused incorrect
+      values to be calculated.
+    * Updated laptop mode homepage URL in /usr/sbin/laptop_mode.
+    * Layout tweaks in config file.
+    * Added ability to specify the ignore_nice_load setting for CPU frequency
+      scaling governors. The "IGNORE_NICE_LOAD" setting specifies that
+      background programs that have a low priority ("nice level") should not
+      cause the CPU frequency to be increased. (You generally want this to be
+      enabled in battery mode.) The settings are called 
+      BATT_CPU_IGNORE_NICE_LOAD, LM_AC_CPU_IGNORE_NICE_LOAD and
+      NOLM_AC_CPU_IGNORE_NICE_LOAD. (Debian BTS #416445.)
+    * Fix for terminal blanking (thanks in part to Giorgio Lando). This adds
+      a new configuration setting "TERMINALS", which should specify the
+      device file of at least one of the virtual consoles. (The default is
+      /dev/tty1.)
+    * Fix for X blanking. Determining the correct consoles and users has
+      caused a tremendous amount of headaches, I hope this solution will work
+      properly. At least this time I've thoroughly tested it. :-)
+    * Added documentation hints on how to configure apply X blanking settings
+      on new login sessions as well.
+    * Updated lm-profiler to be able to handle timestamps at the beginning of
+      kernel output lines.
+    * Updated lm-profiler so that it reports read and write accesses
+      separately. This was done because read accesses usually have a very
+      different cause (e.g., lack of prefetching) than write accesses (e.g.,
+      synchronous I/O calls).
+    * Added ability to set LCD brightness. The facility is extremely simple,
+      because brightness support is very different between laptop systems.
+      Basically, you need to set CONTROL_BRIGHTNESS=1 and then you need to
+      specify commands to set the LCD brightness in *_BRIGHTNESS_COMMAND,
+      and where the output of those commands should go in BRIGHTNESS_OUTPUT.
+      Suggestions for commands are given in laptop-mode.conf.
+      
 1.32 -- 6 October 2006
 
     * CPU frequency settings now affect all CPUs instead of just CPU #0.
     * The init script output now uses LSB logging functionality. (Thanks
-      David Härdeman!)
+      David HÃ¤rdeman!)
     * Original mount options for filesystems were not correctly restored,
       causing mounts to look like atime when they were actually originally
       noatime. (Thanks Karl Tomlinson, Remy Blank!)

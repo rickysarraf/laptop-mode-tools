@@ -143,12 +143,15 @@ on 2.6 kernels.
 .IP "\fBBATT_CPU_MAXFREQ\fP" 10
 .IP "\fBBATT_CPU_INFREQ\fP" 10
 .IP "\fBBATT_CPU_GOVERNOR\fP" 10
+.IP "\fBBATT_CPU_IGNORE_NICE_LOAD\fP" 10
 .IP "\fBLM_AC_CPU_MAXFREQ\fP" 10
 .IP "\fBLM_AC_CPU_MINFREQ\fP" 10
 .IP "\fBLM_AC_CPU_GOVERNOR\fP" 10
+.IP "\fBLM_AC_CPU_IGNORE_NICE_LOAD\fP" 10
 .IP "\fBNOLM_AC_CPU_MAXFREQ\fP" 10
 .IP "\fBNOLM_AC_CPU_MINFREQ\fP" 10
 .IP "\fBNOLM_AC_CPU_GOVERNOR\fP" 10
+.IP "\fBNOLM_AC_CPU_IGNORE_NICE_LOAD\fP" 10
 These options specify the CPU frequency bounds and scaling governor in the
 various power states. You can change the MAXFREQ and MINFREQ values to any
 value listed in
@@ -156,7 +159,11 @@ value listed in
 addition, you can use "fastest" and "slowest". The GOVERNOR option controls
 the setting for /sys/devices/system/cpu/cpufreq/scaling_governor. The
 available options are dependent on the installed kernel. The most
-common ones are "conservative", "performance" and "ondemand".
+common ones are "conservative", "performance" and "ondemand". The IGNORE_NICE_LOAD
+option controls a setting that is available for the "conservative" and "ondemand"
+governors. Set this option to 1 if you want the frequency scaling governor to
+not increase the CPU frequency for the sake of low-priority ("nice") background
+processes.
 
 .IP "\fBCONTROL_CPU_THROTTLING\fP" 10 
 When this option is enabled, laptop mode tools controls your CPU's throttling level.
@@ -201,6 +208,17 @@ standby timeout for all X displays on the machine that users have logged on to.
 In short, this allows laptop mode to control the time after which your screen
 is blanked.
 
+There is one limitation to this feature: the settings are not automatically
+applied to new X logons. This can be fixed by configuring the display
+manager. For the gdm display manager, configure a PostLogin directory
+(usually /etc/gdm/PostLogin or /etc/X11/gdm/PostLogin), and in that directory
+create a shell script called Default. In that file, include the command:
+
+.IP "  ( sleep 60 ; /usr/sbin/laptop_mode force ) &"
+
+Similar configurations are possible for other window managers. Please consult
+your window manager documentation for more information.
+
 .IP "\fBBATT_DPMS_STANDBY\fP" 10
 .IP "\fBLM_AC_DPMS_STANDBY\fP" 10
 .IP "\fBNOLM_AC_DPMS_STANDBY\fP" 10
@@ -209,7 +227,13 @@ seconds.
 
 .IP "\fBCONTROL_TERMINAL\fP" 10
 When this option is enabled, laptop mode will control the terminal blanking
-settings for Linux's virtual terminals.
+settings for Linux's virtual consoles.
+
+.IP "\fBTERMINALS\fP" 10
+This option should contain a space-separated list of console device files that
+should be affected by the terminal blanking settings. Only
+one console device file needs to be included, because the settings are shared
+between all virtual consoles. By default this setting is set to /dev/tty1.
 
 .IP "\fBBATT_TERMINAL_BLANK_MINUTES\fP" 10
 .IP "\fBLM_AC_TERMINAL_BLANK_MINUTES\fP" 10
@@ -221,6 +245,25 @@ These options specify the terminal blanking and powerdown timeouts, in
 minutes. The allowed ranges are 1-60 minutes, or 0 to disable blanking
 or powerdown. The values are cumulative: the powerdown value is counted
 from the moment of screen blanking, not from the start of inactivity.
+
+.IP "\fBCONTROL_BRIGHTNESS\fP" 10
+When this option is enabled, laptop mode will adjust your LCD screen's
+brightness settings, if possible. You must configure the following settings
+for this to work.
+
+.IP "\fBBATT_BRIGHTNESS_COMMAND\fP" 10
+.IP "\fBLM_AC_BRIGHTNESS_COMMAND\fP" 10
+.IP "\fBNOLM_AC_BRIGHTNESS_COMMAND\fP" 10
+.IP "\fBBRIGHTNESS_OUTPUT\fP" 10
+The BRIGHTNESS_COMMAND settings specify commands that should be executed
+in order to set the brightness of your LCD. The BRIGHTNESS_OUTPUT setting
+specifies where the output of the command will be written. For instance,
+if your LCD's brightness is adjusted by writing a numeric value 3 to a file
+called /proc/brightness, you should set the command to "echo 3" and the
+output file to "/proc/brightness". If your LCD's brightness is adjusted
+using a utility like "toshset", you should include the entire toshset
+command line as the command, and set the output file to "/dev/null".
+
 
 .IP "\fBENABLE_AUTO_HIBERNATION\fP" 10
 When this option is enabled, laptop mode will automatically hibernate your

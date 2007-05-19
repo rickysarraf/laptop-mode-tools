@@ -1,3 +1,22 @@
+laptop-mode-tools (1.33-1) unstable; urgency=low
+
+  * New upstream version 1.33.
+  * (Closes: #394557) PARTITIONS configuration setting now supports wildcards
+    (thanks to Mikko Rapeli).
+  * (Closes: #398179) When using pbbuttonsd, laptop-mode is now automatically
+    reinitialized on resume.
+  * (Closes: #389218) CPU frequency settings are now applied to all cores, not
+    just the first one. (This was actually already fixed in 1.32, this
+    changelog entry is for the record.)
+  * (Closes: #423853) Laptop mode init script sequence number increased, so
+    that *-stop and *-start scripts are done after all other init scripts have
+    completed.
+  * (Closes: #416445) A new option allows for controlling the ignore_nice_load
+    setting of the ondemand and conservative CPU frequency governors.
+  * Backported Ubuntu's diff that supports the acpi-support package.
+
+ -- Bart Samwel <bart@samwel.tk>  Sat, 19 May 2007 20:00:00 +0100
+
 laptop-mode-tools (1.32-1) unstable; urgency=low
 
   * New upstream version 1.32.

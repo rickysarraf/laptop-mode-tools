@@ -11,7 +11,7 @@
 # Read man pages laptop-mode.conf(8) and laptop_mode(8) for more information.
 #
 # Maintainer:       Bart Samwel (bart@samwel.tk)
-# Project homepage: http://www.xs4all.nl/~bsamwel/laptop_mode/tools
+# Project homepage: http://www.samwel.tk/laptop_mode
 #
 # Contributors to this script:   Bart Samwel
 #				 Kiko Piris
@@ -29,7 +29,7 @@
 
 # The laptop mode tools version number. Extracted by the installer makefile
 # as well, so don't change the format!
-LMTVERSION=1.32
+LMTVERSION=1.33
 
 # This script is loaded from multiple scripts to set the config defaults
 # and to read the configuration on top of those. Only when the command is
@@ -72,12 +72,15 @@ LM_SECONDS_BEFORE_SYNC=2
 BATT_CPU_MAXFREQ=medium
 BATT_CPU_MINFREQ=slowest
 BATT_CPU_GOVERNOR=ondemand
+BATT_CPU_IGNORE_NICE_LOAD=1
 LM_AC_CPU_MAXFREQ=fastest
 LM_AC_CPU_MINFREQ=slowest
 LM_AC_CPU_GOVERNOR=ondemand
+LM_AC_CPU_IGNORE_NICE_LOAD=1
 NOLM_AC_CPU_MAXFREQ=fastest
 NOLM_AC_CPU_MINFREQ=slowest
 NOLM_AC_CPU_GOVERNOR=performance
+NOLM_AC_CPU_IGNORE_NICE_LOAD=0
 CONTROL_CPU_FREQUENCY=0
 HD="/dev/[hs]d[abcdefgh]"
 CONTROL_SYSLOG_CONF=0
@@ -96,6 +99,7 @@ LM_AC_CPU_THROTTLING=minimum
 NOLM_AC_CPU_THROTTLING=minimum
 CONTROL_START_STOP=1
 CONTROL_TERMINAL=0
+TERMINALS="/dev/vc/1 /dev/vcs1"
 BATT_TERMINAL_BLANK_MINUTES=1
 BATT_TERMINAL_POWERDOWN_MINUTES=2
 LM_AC_TERMINAL_BLANK_MINUTES=10
@@ -111,6 +115,10 @@ AUTO_HIBERNATION_BATTERY_CHARGE_MWH=0
 MINIMUM_BATTERY_CHARGE_MAH=0
 MINIMUM_BATTERY_CHARGE_MWH=0
 ASSUME_SCSI_IS_SATA=1
+CONTROL_BRIGHTNESS=0
+BATT_BRIGHTNESS_COMMAND=false
+LM_AC_BRIGHTNESS_COMMAND=false
+NOLM_AC_BRIGHTNESS_COMMAND=false
 
 # No default on these ones -- we need to detect if they have been set, for
 # backward compatibility with MINIMUM_BATTERY_MINUTES etc.
@@ -270,6 +278,10 @@ fi
 if [ "$PARTITIONS" == "" ] ; then
 	PARTITIONS="auto /dev/mapper/*"
 fi
+
+# Expand shell wild cards immediately.
+PARTITIONS=$( echo $PARTITIONS )
+TERMINALS=$( echo $TERMINALS )
 
 # Convert seconds to hdparm -S format
 # Everything over 20 minutes is interpreted as 2 hours.
@@ -820,21 +832,25 @@ if [ $CONTROL_CPU_FREQUENCY -eq 1 ] ; then
 			CPU_MAXFREQ="$LM_AC_CPU_MAXFREQ"
 			CPU_MINFREQ="$LM_AC_CPU_MINFREQ"
 			CPU_GOVERNOR="$LM_AC_CPU_GOVERNOR"
+			CPU_IGNORE_NICE_LOAD="$LM_AC_CPU_IGNORE_NICE_LOAD"
 		else
 			CPU_MAXFREQ="$NOLM_AC_CPU_MAXFREQ"
 			CPU_MINFREQ="$NOLM_AC_CPU_MINFREQ"
 			CPU_GOVERNOR="$NOLM_AC_CPU_GOVERNOR"
+			CPU_IGNORE_NICE_LOAD="$NOLM_AC_CPU_IGNORE_NICE_LOAD"
 		fi
 	else
 		CPU_MAXFREQ="$BATT_CPU_MAXFREQ"
 		CPU_MINFREQ="$BATT_CPU_MINFREQ"
 		CPU_GOVERNOR="$BATT_CPU_GOVERNOR"
+		CPU_IGNORE_NICE_LOAD="$BATT_CPU_IGNORE_NICE_LOAD"
 	fi
 	for THISCPU in /sys/devices/system/cpu/* ; do
 		if [ -e $THISCPU/cpufreq/cpuinfo_min_freq ]; then
 			THIS_CPU_MAXFREQ="$CPU_MAXFREQ"
 			THIS_CPU_MINFREQ="$CPU_MINFREQ"
 			THIS_CPU_GOVERNOR="$CPU_GOVERNOR"
+			THIS_CPU_IGNORE_NICE_LOAD="$CPU_IGNORE_NICE_LOAD"
 			if [ "$CPU_MAXFREQ" = "slowest" ]; then
 				THIS_CPU_MAXFREQ=`cat $THISCPU/cpufreq/cpuinfo_min_freq`
 			fi
@@ -860,6 +876,13 @@ if [ $CONTROL_CPU_FREQUENCY -eq 1 ] ; then
 			echo "Setting CPU frequency governor for cpu $THISCPU to $THIS_CPU_GOVERNOR." >> $OUTPUT
 			/sbin/modprobe cpufreq_$THIS_CPU_GOVERNOR >> $OUTPUT
 			set_sysctl $THISCPU/cpufreq/scaling_governor $THIS_CPU_GOVERNOR
+			if [ -f "$THISCPU/cpufreq/$THIS_CPU_GOVERNOR/ignore_nice_load" ] ; then
+				echo "Setting CPU ignore_nice_load for cpu $THISCPU to $THIS_CPU_IGNORE_NICE_LOAD." >> $OUTPUT
+				set_sysctl $THISCPU/cpufreq/ondemand/ignore_nice_load $THIS_CPU_IGNORE_NICE_LOAD
+			else
+				echo "Not setting CPU ignore_nice_load for cpu $THISCPU." >> $OUTPUT
+				echo "File $THISCPU/cpufreq/$THIS_CPU_GOVERNOR/ignore_nice_load does not exist." >> $OUTPUT
+			fi
 		fi
 	done
 fi
@@ -1428,41 +1451,26 @@ if [ $CONTROL_DPMS_STANDBY -eq 1 ] ; then
 	if [ $ON_AC -eq 1 ]; then
 		if [ "$ACTIVATE" -eq 1 ]; then
 			STANDBY="$LM_AC_DPMS_STANDBY"
-			SUSPEND=$((STANDBY+30))
-			OFF=$((STANDBY+60))
+			SUSPEND=$(($STANDBY+30))
+			OFF=$(($STANDBY+60))
 		else
 			STANDBY="$NOLM_AC_DPMS_STANDBY"
-			SUSPEND=$((STANDBY+300))
-			OFF=$((STANDBY+600))
+			SUSPEND=$(($STANDBY+300))
+			OFF=$(($STANDBY+600))
 		fi
 	else
 		STANDBY="$BATT_DPMS_STANDBY"
-		SUSPEND=$((STANDBY+30))
-		OFF=$((STANDBY+60))
+		SUSPEND=$(($STANDBY+30))
+		OFF=$(($STANDBY+60))
 	fi
 
-	# try all known paths to xset -- its location varies.
-	for PATHBIN in /usr/X11R6/bin /bin /usr/bin /usr/local/bin ; do
-		XSET="$PATHBIN/xset"
-		if [ -x $XSET ]; then
-			# In regular expression match only users having screen 
-			# ( e.g "jerome *:0" match, but "somebodyelse tty1" no)
-			# We set screen only for users using xwindow screen. 
-			# Jerome's note: Yes, I know, there is race condition, 
-			# but have no idea for some simple solution.
-			w -h | while read -r USER SCREEN; do
-				case "$screen" in *:*)
-					echo "Set X11 DPMI for user $USER: $XSET -display $SCREEN dpms $STANDBY $SUSPEND $OFF." >> $OUTPUT
-					su $USER -c "$XSET -display $SCREEN dpms $STANDBY $SUSPEND $OFF 2>&1" >>$OUTPUT
-				esac
-			done
-			HAVEXSET="1"
-			break
-		fi
-	done
-	if [ -z "$HAVEXSET" ]; then
-		echo "Can't find \"xset\" command, skipping..." >> $OUTPUT
-	fi
+	who | while read -r DPMS_USER DPMS_SCREEN REMAINDER; do	        
+	        if su $DPMS_USER -c "xset -d $DPMS_SCREEN dpms $STANDBY $SUSPEND $OFF" 2>> $OUTPUT | grep -q display >> $OUTPUT 2>&1 ; then
+		        echo "Unable to set DPMS timeouts: X is not running on $DPMS_SCREEN" >> $OUTPUT
+	        else 
+		        echo "Set screen $DPMS_SCREEN for the user $DPMS_USER to standby in $STANDBY s, suspend in $SUSPEND s, powerdown in $OFF s" >> $OUTPUT
+		fi	
+        done
 else
 	echo "CONTROL_DPMS_STANDBY is disabled, skipping..." >> $OUTPUT
 fi
@@ -1471,22 +1479,49 @@ fi
 if [ $CONTROL_TERMINAL -ne 0 ] ; then
 	if [ $ON_AC -eq 1 ]; then
 		if [ "$ACTIVATE" -eq 1 ]; then
-			BLANK_MINUTES="$LM_AC_BLANK_MINUTES"
-			POWERDOWN_MINUTES="$LM_AC_POWERDOWN_MINUTES"
+			BLANK_MINUTES="$LM_AC_TERMINAL_BLANK_MINUTES"
+			POWERDOWN_MINUTES="$LM_AC_TERMINAL_POWERDOWN_MINUTES"
 		else
-			BLANK_MINUTES="$NOLM_AC_BLANK_MINUTES"
-			POWERDOWN_MINUTES="$NOLM_AC_POWERDOWN_MINUTES"
+			BLANK_MINUTES="$NOLM_AC_TERMINAL_BLANK_MINUTES"
+			POWERDOWN_MINUTES="$NOLM_AC_TERMINAL_POWERDOWN_MINUTES"
 		fi
 	else
-		BLANK_MINUTES="$BATT_BLANK_MINUTES"
-		POWERDOWN_MINUTES="$BATT_POWERDOWN_MINUTES"
+		BLANK_MINUTES="$BATT_TERMINAL_BLANK_MINUTES"
+		POWERDOWN_MINUTES="$BATT_TERMINAL_POWERDOWN_MINUTES"
 	fi
-	setterm -blank "$BLANK_MINUTES"
-	setterm -powerdown "$POWERDOWN_MINUTES"
+	echo "Set terminal blanking timeout to $BLANK_MINUTES min, powerdown timeout to $POWERDOWN_MINUTES min." >> $OUTPUT
+	for THISTERMINAL in $TERMINALS ; do
+		if [ -e $THISTERMINAL ] ; then
+			echo "Terminal $THISTERMINAL found, adjusting." >> $OUTPUT
+			TERM=linux setterm -blank "$BLANK_MINUTES" -powerdown "$POWERDOWN_MINUTES" > $THISTERMINAL
+		else
+			echo "Terminal $THISTERMINAL does not exist." >> $OUTPUT
+		fi
+	done
 else
 	echo "CONTROL_TERMINAL is disabled, skipping..." >> $OUTPUT
 fi
 
+
+# Control LCD brightness
+if [ $CONTROL_BRIGHTNESS -eq 1 ] ; then
+	if [ $ON_AC -eq 1 ]; then
+		if [ "$ACTIVATE" -eq 1 ]; then
+			BRIGHTNESS_COMMAND="$LM_AC_BRIGHTNESS_COMMAND"
+		else
+			BRIGHTNESS_COMMAND="$NOLM_AC_BRIGHTNESS_COMMAND"
+		fi
+	else
+		BRIGHTNESS_COMMAND="$BATT_BRIGHTNESS_COMMAND"
+	fi
+	
+	echo "Set LCD brightness using command $BRIGHTNESS_COMMAND \> $BRIGHTNESS_OUTPUT." >> $OUTPUT
+	if ( $BRIGHTNESS_COMMAND > $BRIGHTNESS_OUTPUT ) ; then
+		echo "Command succeeded." >> $OUTPUT
+	else
+		echo "Command failed." >> $OUTPUT
+	fi
+fi
 
 
 # Start/stop programs 
