@@ -1,3 +1,18 @@
+laptop-mode-tools (1.34-1) unstable; urgency=low
+
+  * New upstream version 1.34.
+  * (Closes: #425387) Ignore_nice_load now set also for governors other than
+    ondemand.
+  * (Closes: #425957) Got rid of error message when CPU frequency governor is
+    not compiled as a module.
+  * (Closes: #425551) Support for Intel IPW3945, IPW2200, IPW2100 wireless
+    power setting.
+  * Modular configuration file in /etc/laptop-mode/conf.d.
+  * First version of a modularized architecture.
+  * Support for custom modules in /etc/laptop-mode/modules.
+
+ -- Bart Samwel <bart@samwel.tk>  Mon, 28 May 2007 17:15:00 +0100
+
 laptop-mode-tools (1.33-1) unstable; urgency=low
 
   * New upstream version 1.33.

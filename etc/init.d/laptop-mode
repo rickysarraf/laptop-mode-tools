@@ -22,17 +22,6 @@ test -f /usr/sbin/laptop_mode || exit 0
 
 . /lib/lsb/init-functions
 
-if [ -f /etc/default/laptop-mode ]; then
-	. /etc/default/laptop-mode;
-fi
-if [ -f /etc/default/acpi-support ]; then
-	. /etc/default/acpi-support;
-fi
-
-if [ x$ENABLE_LAPTOP_MODE = xfalse ]; then
-	exit 0;
-fi
-
 # Enable laptop mode when the system is booted when running on battery.
 
 TEMPFILE=`mktemp`
