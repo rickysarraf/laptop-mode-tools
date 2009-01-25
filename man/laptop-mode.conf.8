@@ -396,7 +396,19 @@ battery capacity.
 When this option is enabled, auto-hibernation will kick in when the battery
 reports its state as "critical".
 
+.SS "\fI/etc/laptop-mode/conf.d/battery-level-polling.conf\fP"
 
+Some battery hardware does not send out proper level change events, or too
+infrequent ones. For such hardware, laptop mode tools will not detect that the
+battery has reached a critical level. The battery-level-polling module allows
+you to use the auto-hibernate module and the other battery level dependent
+features of laptop mode tools even when your battery does not send out frequent
+ACPI to indicate a change in level.
+
+.IP "\fBENABLE_BATTERY_LEVEL_POLLING\fP" 10
+When this option is enabled, laptop mode tools will automatically poll the
+battery level every once in a while to see if the levels have changed, and to
+see if actions should be taken as a consequence.
 
 .SS "\fI/etc/laptop-mode/conf.d/start-stop-programs.conf\fP"
 
@@ -457,6 +469,18 @@ power saving mode.
 If this option is enabled, laptop mode tools will automatically enable the
 AC97 power saving settings. The power saving settings are always enabled, not
 only on battery power.
+
+
+.SS "\fI/etc/laptop-mode/conf.d/intel-hda-powersave.conf\fP"
+
+The intel-hda-powersave module allows you to enable the Intel HDA integrated
+audio power saving mode.
+
+.IP "\fBCONTROL_INTEL_HDA_POWER\fP" 10
+If this option is enabled, laptop mode tools will automatically enable the
+Intel HDA power saving settings. The power saving settings are always enabled,
+not only on battery power.
+
 
 
 
@@ -581,6 +605,18 @@ These settings define the power management levels on AC and on battery. The
 defaults are 6 for AC, and 7 for battery mode. The allowed values are 1 (highest
 power) to 5 (lowest power), 6 (AC mode, full power) and 7 (battery mode, lowest
 power).
+
+
+.SS "\fI/etc/laptop-mode/conf.d/usb-autosuspend.conf\fP"
+
+The usb-autosuspend module allows you to automatically enable the Linux
+kernel's USB autosuspend feature for all USB devices.
+
+.IP "\fBCONTROL_USB_AUTOSUSPEND\fP" 10
+If this option is enabled, laptop mode tools will automatically enable the
+USB autosuspend feature for all devices. The USB autosuspend feature will always
+be enabled, not only on battery power.
+
 
 
 .SS "\fI/etc/laptop-mode/conf.d/hal-polling.conf\fP"

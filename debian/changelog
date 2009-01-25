@@ -1,3 +1,28 @@
+laptop-mode-tools (1.46-1) unstable; urgency=low
+
+  * New upstream version 1.46:
+    * Fix inverted LM_VERBOSE. Closes: #510294.
+    * Improve error handling in lcd-brightness module. Closes: #507640.
+    * Add usb-autosuspend module. Closes: #506839.
+    * Improve hal-polling defaults and comments. Closes: #495364.
+    * Add intel-hda-powersave module for Intel HDA audio chipsets.
+    * Prefer PMU over APM if available, to avoid the delay involved in 
+      the APM emulation layer.
+    * Support iwlagn driver which replaced iwl4965 in Linux 2.6.27.
+      Closes: #502022.
+    * Set sched_mc_power_savings to 2 instead of 1, for more power savings.
+    * Integrate with pm-utils. Closes: #481766.
+    * Improve reliability of dpms-standby module display handling.
+    * Add battery-level-polling module, for systems without reliable ACPI
+      battery events. Closes: #495208.
+  * Recommend ethtool. Closes: #497343.
+  * Depend on psmisc. Closes: #497345.
+  * Fix lintian warning on pbbuttonsd integration.
+  * Set proper permissions on directories created for laptop mode tools;
+    relax permissions on installed files so that others can read them.
+
+ -- Bart Samwel <bart@samwel.tk>  Sun, 25 Jan 2009 23:05:09 +0100
+
 laptop-mode-tools (1.45-1) unstable; urgency=low
 
   * New upstream version 1.45.
