@@ -1,3 +1,29 @@
+laptop-mode-tools (1.49-1) unstable; urgency=low
+
+  * New Upstream Release 1.49:
+    + Fix syntax error in laptop_mode. Closes: #528835.
+    + New feature to log messages to syslog. LP: #370005.
+    + Improved Intel HDA Powersaving module. Can now be enabled in
+      different (BATT,LM,NOLM) modes.
+    + Reload Power Management Daemons during installation. Thanks to Wido
+      for pointing out the problem.
+    + Update runlevel priority to 99 to ensure laptop-mode is started late
+      enough while its dependency daemon are starting. LP: #369807
+    + Put a proper check for Hal Polling. Thanks Vincent Panel.
+    + Fix typo error in Wake-On-Lan module.
+    + Add check on iwconfig to determine an ipw based wireless device.
+      Fixes: LP #369113
+  * Handle Power Management Daemons to restart during package
+    post-installation.
+  * debian/control
+    + Add wireless-tools under Recommends since laptop-mode-tools depends on
+    it for the wireless powersaving module.
+    + Add Bart Samwel <bart@samwel.tk> to Uploaders.
+  * debian/rules
+    + Cleanup some commented lines.
+
+ -- Ritesh Raj Sarraf <rrs@researchut.com>  Thu, 04 Jun 2009 13:28:58 +0530
+
 laptop-mode-tools (1.48-1) unstable; urgency=low
 
   * New upstream release 1.48:
