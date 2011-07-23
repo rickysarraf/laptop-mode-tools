@@ -1,61 +1,10 @@
-Description: Upstream changes introduced in version 1.57-1
- This patch has been created by dpkg-source during the package build.
- Here's the last changelog entry, hopefully it gives details on why
- those changes were made:
- .
- laptop-mode-tools (1.57-1) unstable; urgency=low
- .
-   * New Upstream Release
-     + Pass calling application's arguments to the main function. Thanks to
-       Radek for the report and the patch
-     + Use governor policy from the config file. Thanks to Michael Orlov for
-       the report.
-     + Enable ENABLE_AUTO_MODULES by default. When a user installs the package,
-       the first immediate expectation is to see some changes
-     + USB suspend interface has changed with kernels 2.6.35 and above.
-       (Closes: #589000)
-     + Add support for Linux Runtime Power Management (Closes: #592661)
-     + On many other distributions, wireless-tools packages is still old and
-       does not return proper exit status on failures. Thanks to Luca Landolfi
-       for the patch.
-     + Add support to blacklist USB Devices by types. Thanks to Simon Que for
-       the patch
-     + Re-initialize dev_path before the next iteration. Thanks to Faustus for
-       the bug report and the patch (LP: #662924)
-     + ENABLE_LAPTOP_MODE_TOOLS was ignore because of wrong check. Thanks to
-       Matus Harvan for reporting this. (Closes: #602278)
-     + Add support to invoke laptop-mode-tools with hotplug events. This
-       currently only has support for the usb-autosuspend module.
-       Thanks to Simon Que for the patch
-     + Add locking support using flock. (Closes: #566613)
-     + Add 99-laptop-mode.rules to trap multiple kernel events
-   * Drop pm-utils from recommends since it conflicts with us (Closes: #614024)
-   * Bump Standards Version to 3.9.1 (No changes required)
- .
- The person named in the Author field signed this changelog entry.
-Author: Ritesh Raj Sarraf <rrs@debian.org>
-Bug-Debian: http://bugs.debian.org/566613
-Bug-Debian: http://bugs.debian.org/589000
-Bug-Debian: http://bugs.debian.org/592661
-Bug-Debian: http://bugs.debian.org/602278
-Bug-Debian: http://bugs.debian.org/614024
-Bug-Ubuntu: https://bugs.launchpad.net/bugs/662924
-
----
-The information above should follow the Patch Tagging Guidelines, please
-checkout http://dep.debian.net/deps/dep3/ to learn about the format. Here
-are templates for supplementary fields that you might want to add:
-
-Origin: <vendor|upstream|other>, <url of original patch>
-Bug: <url in upstream bugtracker>
-Bug-Debian: http://bugs.debian.org/<bugnumber>
-Bug-Ubuntu: https://launchpad.net/bugs/<bugnumber>
-Forwarded: <no|not-needed|url proving that it has been forwarded>
-Reviewed-By: <name and email of someone who approved the patch>
-Last-Update: <YYYY-MM-DD>
+Description: Undocumented upstream changes
+ This patch has been created by dpkg-source during the package build
+ but it might have accumulated changes from several uploads. Please
+ check the changelog to (hopefully) learn more on those changes.
 
 --- /dev/null
-+++ laptop-mode-tools-1.57/laptop-mode-tools.preinst
++++ laptop-mode-tools-1.58/laptop-mode-tools.preinst
 @@ -0,0 +1,41 @@
 +#!/bin/sh
 +# preinst script for laptop-mode-tools
@@ -98,8 +47,8 @@ Last-Update: <YYYY-MM-DD>
 +#DEBHELPER#
 +
 +exit 0
---- laptop-mode-tools-1.57.orig/etc/init.d/laptop-mode
-+++ laptop-mode-tools-1.57/etc/init.d/laptop-mode
+--- laptop-mode-tools-1.58.orig/etc/init.d/laptop-mode
++++ laptop-mode-tools-1.58/etc/init.d/laptop-mode
 @@ -6,63 +6,54 @@
  #
  # config:  /etc/laptop-mode/laptop-mode.conf
@@ -191,8 +140,8 @@ Last-Update: <YYYY-MM-DD>
      ;;
  
    status)
---- laptop-mode-tools-1.57.orig/etc/power/scripts.d/laptop-mode
-+++ laptop-mode-tools-1.57/etc/power/scripts.d/laptop-mode
+--- laptop-mode-tools-1.58.orig/etc/power/scripts.d/laptop-mode
++++ laptop-mode-tools-1.58/etc/power/scripts.d/laptop-mode
 @@ -28,7 +28,7 @@ if [ -w /proc/sys/vm/laptop_mode ]; then
          $LMODE "stop"
          ;;
