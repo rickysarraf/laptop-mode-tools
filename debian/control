@@ -2,17 +2,16 @@ Source: laptop-mode-tools
 Section: utils
 Priority: optional
 Maintainer: Ritesh Raj Sarraf <rrs@debian.org>
-Homepage: http://www.samwel.tk/laptop_mode/
+Homepage: https://github.com/rickysarraf/laptop-mode-tools
 Uploaders: Bart Samwel <bart@samwel.tk>
-DM-Upload-Allowed: yes
-Build-Depends: debhelper (>= 5)
-Standards-Version: 3.9.4
+Build-Depends: debhelper (>= 11), dpkg (>= 1.16.1)
+Standards-Version: 3.9.8
 
 Package: laptop-mode-tools
 Architecture: all
 Depends: ${misc:Depends}, lsb-base (>= 3.0-10), util-linux (>= 2.13), psmisc
-Recommends: hdparm, sdparm, ethtool, net-tools, wireless-tools, udev, python-qt4
-Suggests: acpid | apmd | pbbuttonsd | pmud, hal, python
+Recommends: hdparm, sdparm, ethtool, net-tools, wireless-tools, udev, python3-pyqt5, rfkill
+Suggests: acpid | apmd | pbbuttonsd | pmud
 Conflicts: noflushd
 Description: Tools for Power Savings based on battery/AC status
  Laptop mode is a Linux kernel feature that allows your laptop to save 

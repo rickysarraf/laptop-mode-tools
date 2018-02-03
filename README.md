@@ -20,7 +20,7 @@ This will install laptop mode, which will be enabled automatically
 when your laptop works on batteries.
 
 Debian users, please install the Debian package that can
-be found on the home page and in the unstable repository!
+be found in the Debian Package repository at <https://packages.debian.org/search?keywords=laptop-mode-tools>
 
 
 Notes
@@ -28,7 +28,7 @@ Notes
 
 * To configure the laptop mode scripts, edit `/etc/laptop-mode/laptop-mode.conf`.
 
-* The laptop mode FAQ can be found at <http://samwel.tk/laptop_mode/faq>
+* The laptop mode FAQ can be found at <https://github.com/rickysarraf/laptop-mode-tools/wiki/FAQ>
 
 * The revision history is included in the `Documentation` directory.
 
@@ -38,9 +38,11 @@ Notes
   and tricks. Note that some of the tips are outdated and superseded by FAQ
   questions.
 
-
+GUI Configuration Tool
+----------------------
+![lmt-config-gui](https://github.com/rickysarraf/__pr0n/raw/master/LMT%20GUI.png)
 
 References
 ----------
 
-The laptop mode tools website: <http://samwel.tk/laptop_mode/>
+The laptop mode tools website: <https://github.com/rickysarraf/laptop-mode-tools/wiki>

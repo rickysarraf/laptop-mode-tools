@@ -1,8 +1,9 @@
 * Update version in usr/sbin/laptop_mode
-* Put release date in Documentation/revision-history
+* Put release date in Documentation/revision-history. Eg: git log 1.67...HEAD --pretty=format:'%s' --reverse,
+  or use alias 'mychlog' from the .gitconfig
 * Update laptop-mode-tools.spec
+* Tag the release
 * Create git tarball using 'git archive --format=tar --prefix=laptop-mode-tools_N.NN/ GIT_VERSION_TAG | gzip > laptop-mode-tools_N.NN.tar.gz
-* Update Bart's site
-* Update freshmeat
-* Update Launchpad's Release page
+* Create RPM Packages
+* Update  Github page
 * Send Release Announcement

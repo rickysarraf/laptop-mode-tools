@@ -118,6 +118,9 @@ $INSTALL -d -m 755 "$DESTDIR/usr/share/laptop-mode-tools/modules"
 $INSTALL -d -m 755 "$DESTDIR/usr/share/laptop-mode-tools/module-helpers"
 $INSTALL -d -m 755 "$DESTDIR/etc/laptop-mode/conf.d"
 $INSTALL -d -m 755 "$DESTDIR/etc/laptop-mode/modules"
+$INSTALL -d -m 755 "$DESTDIR/usr/share/polkit-1/actions"
+$INSTALL -d -m 755 "$DESTDIR/usr/share/applications"
+$INSTALL -d -m 755 "$DESTDIR/usr/share/pixmaps"
 $INSTALL -d -m 755 "$DESTDIR/usr/sbin"
 $INSTALL -d -m 755 "$DESTDIR/$UDEV_D/rules.d"
 $INSTALL -d -m 755 "$DESTDIR/$MAN_D/man8"
@@ -154,6 +157,11 @@ if ( ! $INSTALL -m 755 usr/sbin/laptop_mode "$DESTDIR/usr/sbin" ) ; then
 	exit 11
 fi
 
+if ( ! $INSTALL -m 644 usr/share/polkit-1/actions/org.linux.lmt.gui.policy "$DESTDIR/usr/share/polkit-1/actions/" ) ; then
+	echo "$0: Failed to install $DESTDIR/usr/share/polkit-1/actions/org.linux.lmt.gui.policy Installation failed."
+	exit 11
+fi
+
 if ( ! $INSTALL -m 755 usr/sbin/lm-syslog-setup "$DESTDIR/usr/sbin" ) ; then
 	echo "$0: Failed to install $DESTDIR/usr/sbin/lm-syslog-setup. installation failed."
 	exit 25
@@ -182,10 +190,29 @@ if ( ! $INSTALL -m 755 usr/share/laptop-mode-tools/module-helpers/* "$DESTDIR/us
 fi
 
 if ( ! $INSTALL -m 744 man/* "$DESTDIR/$MAN_D/man8" ) ; then
-  echo "$0: Could not copy manual pages to $DESTDIR/$MAN_D/man8. Installation failed."
-  exit 23
+	echo "$0: Could not copy manual pages to $DESTDIR/$MAN_D/man8. Installation failed."
+	exit 23
 fi
 
+if ( ! $INSTALL -m 644 gui/laptop-mode-tools.desktop "$DESTDIR/usr/share/applications" ) ; then
+	echo "$0: Failed to install $DESTDIR/usr/share/applications/laptop-mode-tools.desktop"
+	exit 11
+fi
+
+if ( ! $INSTALL -m 755 gui/lmt-config-gui* "$DESTDIR/usr/sbin" ) ; then
+	echo "$0: Failed to install $DESTDIR/usr/sbin/lmt-config-gui*"
+	exit 11
+fi
+
+if ( ! $INSTALL -m 644 gui/laptop-mode-tools.svg "$DESTDIR/usr/share/pixmaps" ) ; then
+	echo "$0: Failed to install $DESTDIR/usr/share/pixmaps/laptop-mode-tools.svg";
+	exit 11
+fi
+
+if ( ! $INSTALL -m 644 gui/LMT.py "$DESTDIR/usr/share/laptop-mode-tools" ) ; then
+	echo "$0: Failed to install $DESTDIR/usr/share/laptop-mode-tools/lmt.py";
+	exit 11
+fi
 
 # Install pm-utils hook only if pm-utils config dir is present, or force the
 # install if we have a DESTDIR.
@@ -202,8 +229,8 @@ fi
 
 # udev rule
 if ( ! $INSTALL -D -m 644 etc/rules/99-laptop-mode.rules "$DESTDIR/$UDEV_D/rules.d/99-laptop-mode.rules" ) ; then
-    echo "$0: Failed to install udev rule into $UDEV_D/rules.d/ Installation failed."
-    exit 23
+	echo "$0: Failed to install udev rule into $UDEV_D/rules.d/ Installation failed."
+	exit 23
 fi
 
 # udev helper tool
@@ -218,6 +245,16 @@ if [ "${SYSTEMD}" = "yes" ]; then
 	# systemd service
 	if ( ! $INSTALL -D -m 644 etc/systemd/laptop-mode.service "$DESTDIR/$SYSTEMD_UNIT_D/laptop-mode.service" ) ; then
 		echo "$0: Failed to install systemd service into $SYSTEMD_UNIT_D Installation failed."
+	fi
+
+	# timer file
+	if ( ! $INSTALL -D -m 644 etc/systemd/laptop-mode.timer "$DESTDIR/$SYSTEMD_UNIT_D/laptop-mode.timer" ) ; then
+		echo "$0: Failed to install systemd timer into $SYSTEMD_UNIT_D Installation failed."
+	fi
+
+	# and timer's calling service file
+	if ( ! $INSTALL -D -m 644 etc/systemd/lmt-poll.service "$DESTDIR/$SYSTEMD_UNIT_D/lmt-poll.service" ) ; then
+		echo "$0: Failed to install systemd poll service into $SYSTEMD_UNIT_D Installation failed."
 	fi
 
 	# and systemd's tmpfiles.d
@@ -353,30 +390,30 @@ if [ "$INIT_D" != "none" ] ; then
 		fi
 	fi
 
-    # Check for acpid and restart if running
-    acpi_pid=`pidof acpid`
-    if [ ! -z $acpi_pid ]; then
-        echo "Reloading acpid daemon"
-        killall -SIGHUP acpid;
-    fi
+	# Check for acpid and restart if running
+	acpi_pid=`pidof acpid`
+	if [ ! -z $acpi_pid ]; then
+		echo "Reloading acpid daemon"
+		killall -SIGHUP acpid;
+	fi
 
-    apm_pid=`pidof apmd`
-    if [ ! -z $apm_pid ]; then
-        echo "Reloading apmd daemon"
-        killall -SIGHUP apmd;
-    fi
+	apm_pid=`pidof apmd`
+	if [ ! -z $apm_pid ]; then
+		echo "Reloading apmd daemon"
+		killall -SIGHUP apmd;
+	fi
 
-    pbbuttonsd_pid=`pidof pbbuttonsd`
-    if [ ! -z $pbbuttonsd_pid ]; then
-        echo "Reloading pbbuttonsd daemon"
-        killall -SIGHUP pbbuttonsd;
-    fi
+	pbbuttonsd_pid=`pidof pbbuttonsd`
+	if [ ! -z $pbbuttonsd_pid ]; then
+		echo "Reloading pbbuttonsd daemon"
+		killall -SIGHUP pbbuttonsd;
+	fi
 
-    pmud_pid=`pidof pmud`
-    if [ ! -z $pmud_pid ]; then
-        echo "Reloading pmud daemon"
-        killall -SIGHUP pmud;
-    fi
+	pmud_pid=`pidof pmud`
+	if [ ! -z $pmud_pid ]; then
+		echo "Reloading pmud daemon"
+		killall -SIGHUP pmud;
+	fi
 fi
 
 echo "Installation complete."
