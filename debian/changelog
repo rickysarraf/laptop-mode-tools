@@ -1,5 +1,6 @@
-laptop-mode-tools (1.72.51-1) UNRELEASED; urgency=medium
+laptop-mode-tools (1.72.52-1) UNRELEASED; urgency=medium
 
+  [ Ritesh Raj Sarraf ]
   * Update debian/gbp.conf
   * Drop some patches
   * update changelog for test
@@ -23,8 +24,18 @@ laptop-mode-tools (1.72.51-1) UNRELEASED; urgency=medium
   * INclude Disk LPM in status
   * Add some help about user supported commands
   * Support multiple variants of the version command
+  * add help and verison user commands
+  * readlink is broken if the device is a real device
 
- -- Ritesh Raj Sarraf <rrs@debian.org>  Wed, 14 Feb 2018 22:02:07 +0530
+  [ Tomas Janousek ]
+  * runtime-pm: Simplify vendor/product match
+  * runtime-pm: Speed up by avoiding fork in listed_by_{id,type}
+  * runtime-pm: Fix echo_to_file* indentation
+  * runtime-pm: Inline echo_to_file_do
+  * runtime-pm: Speed up by avoiding fork in echo_to_file
+  * runtime-pm: Avoid bashisms
+
+ -- Ritesh Raj Sarraf <rrs@debian.org>  Tue, 07 Aug 2018 13:08:53 +0530
 
 laptop-mode-tools (1.72-2) unstable; urgency=medium
 
