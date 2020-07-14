@@ -1,31 +1,35 @@
-laptop-mode-tools (1.72.52-1) UNRELEASED; urgency=medium
+laptop-mode-tools (1.73.1-3) unstable; urgency=medium
+
+  * Add board specific directory
+  * Clean initialze patches with gbp pq
+  * Donot drop a lock when there was never a lock acquired
+  * Add a README.Board-Specific file
+
+ -- Ritesh Raj Sarraf <rrs@debian.org>  Thu, 04 Jun 2020 21:48:24 +0530
+
+laptop-mode-tools (1.73.1-2) unstable; urgency=medium
+
+  * Disable ethernet module, by default, and let the user
+    explicitly enable it
+
+ -- Ritesh Raj Sarraf <rrs@debian.org>  Wed, 26 Feb 2020 23:18:13 +0530
+
+laptop-mode-tools (1.73.1-1) unstable; urgency=medium
 
   [ Ritesh Raj Sarraf ]
-  * Update debian/gbp.conf
-  * Drop some patches
-  * update changelog for test
-  * Fix rpm spec file for new installable files
-  * Fix spec version
-  * Add device type 'sd' to default blacklist
-  * UPdate spec file
-  * Fix case sensitive name for lmt.py
-  * Fix case sensitive file name
-  * Separate power sysfs attributes and add sysfs status attribute
-  * Move button lid to statfile
-  * Add a power-stats status command
-  * Use udevadm as primary
-  * Use checkCmd for running commands
-  * Use checkCmd for program invocaton
-  * This shouldn't have worked. Maybe given that hal is soo old, this snippet is dead now
-  * Add echo control globally
-  * Also include kernel events
-  * Also include subsystem type usb
-  * Drop patch add-sd-to-blacklist.patch. Merged upstream
-  * INclude Disk LPM in status
-  * Add some help about user supported commands
-  * Support multiple variants of the version command
-  * add help and verison user commands
-  * readlink is broken if the device is a real device
+  * Return the cpu governor string from the function
+  * Update spec file
+
+ -- Ritesh Raj Sarraf <rrs@debian.org>  Sat, 11 Jan 2020 17:21:41 +0530
+
+laptop-mode-tools (1.73-1) unstable; urgency=medium
+
+  [ Ritesh Raj Sarraf ]
+  * Fix spelling errors in tooltip message.
+    Thanks to Alec Wright (Closes: #909783)
+  * Battery Level Polling on systemd based system is lmt-poll timer
+  * Add newer power supply names
+  * New Upstream Release 1.73
 
   [ Tomas Janousek ]
   * runtime-pm: Simplify vendor/product match
@@ -35,7 +39,27 @@ laptop-mode-tools (1.72.52-1) UNRELEASED; urgency=medium
   * runtime-pm: Speed up by avoiding fork in echo_to_file
   * runtime-pm: Avoid bashisms
 
- -- Ritesh Raj Sarraf <rrs@debian.org>  Tue, 07 Aug 2018 13:08:53 +0530
+  [ Elvis Pranskevichus ]
+  * cpufreq: intel_pstate should use performance governors
+
+  [ Hualet Wang ]
+  * cpufreq: make cpufreq work out of box on machines using
+    intel_pstate driver
+
+  [ Andrius Semionovas ]
+  * Fix crash due external battery of mouse
+
+  [ Jae-hyeon Park ]
+  * Respect black/white lists when disabling autosuspend
+
+ -- Ritesh Raj Sarraf <rrs@debian.org>  Sat, 11 Jan 2020 15:51:40 +0530
+
+laptop-mode-tools (1.72-3) unstable; urgency=medium
+
+  * Set SATA link power policy to med_power_with_dipm.
+    Thanks to Tomas Ebenlendr (Closes: #913200)
+
+ -- Ritesh Raj Sarraf <rrs@debian.org>  Thu, 08 Nov 2018 11:56:41 +0530
 
 laptop-mode-tools (1.72-2) unstable; urgency=medium
 

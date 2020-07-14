@@ -35,7 +35,7 @@ set -a
 
 # The laptop mode tools version number. Extracted by the installer makefile
 # as well, so don't change the format!
-LMTVERSION=1.72
+LMTVERSION=1.73
 
 # This script is loaded from multiple scripts to set the config defaults
 # and to read the configuration on top of those. Only when the command is
@@ -705,17 +705,6 @@ lmt_load_config ()
 		# Stop exporting everything -- what we do from here is private.
 		set +a
 
-		if [ ! -e /proc/sys/vm/laptop_mode ] ; then
-			log "ERR" "Kernel does not have support for laptop mode. Please apply the laptop mode"
-			log "ERR" "patch or install a newer kernel."
-			exit 1
-		fi
-
-		if [ ! -w /proc/sys/vm/laptop_mode ] ; then
-			log "ERR" "You do not have enough privileges to enable laptop_mode."
-			exit 1
-		fi
-
 		while [ "$1" != "" ] ; do
 			case "$1" in
 				init) INIT=1 ;;
@@ -738,6 +727,17 @@ lmt_load_config ()
 			esac
 			shift
 		done
+
+		if [ ! -e /proc/sys/vm/laptop_mode ] ; then
+			log "ERR" "Kernel does not have support for laptop mode. Please apply the laptop mode"
+			log "ERR" "patch or install a newer kernel."
+			exit 1
+		fi
+
+		if [ ! -w /proc/sys/vm/laptop_mode ] ; then
+			log "ERR" "You do not have enough privileges to enable laptop_mode."
+			exit 1
+		fi
 	fi
 }
 
@@ -756,7 +756,7 @@ checkBattery ()
 				PREV_ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=$ENOUGH_CHARGE_TO_PREVENT_HIBERNATION
 
 				log "VERBOSE" "Checking levels for $BATT."
-				PRESENT=$(cat $BATT/present)
+				PRESENT=$(cat $BATT/present 2> /dev/null || echo "0")
 				log "VERBOSE" "Present: $PRESENT."
 
 				# Only do if the battery is present
