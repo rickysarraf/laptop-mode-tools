@@ -1,3 +1,24 @@
+laptop-mode-tools (1.73.50-1) UNRELEASED; urgency=medium
+
+  * Update debian/gbp.conf
+  * Drop some patches
+  * update changelog for test
+  * Fix case sensitive file name
+  * Update qatest changelog
+  * Drop patch add-sd-to-blacklist.patch. Merged upstream
+  * Update qatest changelog
+  * Update qatest changelog
+  * Drop unlock because there is no lock acquired
+  * Add execute bit on module radeon-dpm
+  * Add board-specific folder and documentation
+  * Disable ethernet module by default
+  * Log the debug message first because in non_systemd_way, the program exits already
+  * Add power saving module for nouveau cards
+  * Initialize LM_VERBOSE with default to disabled
+  * Disable defaults for syslog logging
+
+ -- Ritesh Raj Sarraf <rrs@debian.org>  Tue, 14 Jul 2020 12:09:34 +0530
+
 laptop-mode-tools (1.73.1-3) unstable; urgency=medium
 
   * Add board specific directory
