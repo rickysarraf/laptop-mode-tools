@@ -1,3 +1,11 @@
+laptop-mode-tools (1.74-1.3) unstable; urgency=medium
+
+  * Non-maintainer upload.
+  * Delegate placement of systemd/udev files to pkg-config data (Closes:
+    #1057824)
+
+ -- Chris Hofstaedtler <zeha@debian.org>  Sat, 09 Dec 2023 00:28:36 +0100
+
 laptop-mode-tools (1.74-1.2) unstable; urgency=medium
 
   * Non-maintainer upload.
