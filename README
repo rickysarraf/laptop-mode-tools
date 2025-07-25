@@ -172,7 +172,46 @@ History
 		         started working with pure nroff sources. The output
 			 of docbook-to-man was crap recently, so I decided
 			 to cut it out of the loop.
- 
+
+1.05	12 Apr 2005    * Detection of init.d or rc.d locations. Should make
+			 things work better on Slackware.
+		       * Make things work if /proc/acpi/ac_adapter contains
+		         no AC adapters.
+		       * Signal acpid to re-read its configuration after
+		         installing.
+		       * Restore config file defaults, so that old config
+		         files will keep working.
+		       * Made syslog daemon name configurable, so that you
+		         can make it signal alternative syslog daemons.
+			 (The signal to be sent still needs to be SIGHUP
+			 though.)
+		       * Remove error output from "which" in the
+		         install script. The result was handled gracefully
+			 anyway, so why print the output?
+		       * New configuration setting REMOUNT_PARTITIONS.
+		         Default is "", which means all partitions on the
+			 drives listed in the HD option.
+		       * New configuration settings MINIMUM_BATTERY_CHARGE_MAH
+		         and MINIMUM_BATTERY_CHARGE_MWH to specify the
+			 minimum remaining charge in the battery for
+			 laptop mode to remain enabled (in mAh and mWh,
+			 respectively). This is intended
+			 as a replacement for MINIMUM_BATTERY_MINUTES
+			 for systems that don't specify a discharge rate.
+		       * When booting up on AC, laptop mode did not
+		         set the correct syslog.conf, because it thought
+			 "laptop mode is already disabled so I don't
+			 need to do anything".
+		       * Added a manual page for lm-syslog-setup.
+		       * Attempt at support for pbbuttonsd and pmud. The
+		         APM support files are no longer installed when
+			 /proc/pmu exists (i.e. your system has PMU
+			 support), because those interfere with the
+			 native PMU support.
+		       * Lowered READAHEAD default from 8MB to 3MB. The
+		         high readahead caused the system cache to be
+			 flushed by too-large readaheads on other files.
+
 References
 ----------
 

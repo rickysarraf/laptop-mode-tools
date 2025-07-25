@@ -16,11 +16,55 @@
 
 #############################################################################
 
+if [ "$1" == "defaults" ] ; then
+	# This special option is used from multiple scripts to set the config defaults.
+	MAX_AGE=600
+	MINIMUM_BATTERY_MINUTES=7
+	LM_SECONDS_BEFORE_SYNC=2
+	LAPTOP_MODE_ALWAYS_ON=0
+	LM_WHEN_LID_CLOSED=0
+	READAHEAD=3072
+	DO_REMOUNTS=1
+	DO_REMOUNT_NOATIME=1
+	DIRTY_RATIO=60
+	DIRTY_BACKGROUND_RATIO=1
+	DEF_AGE=30
+	DEF_UPDATE=5
+	DEF_DIRTY_BACKGROUND_RATIO=10
+	DEF_DIRTY_RATIO=40
+	DEF_XFS_AGE_BUFFER=15
+	DEF_XFS_SYNC_INTERVAL=30
+	DEF_XFS_BUFD_INTERVAL=1
+	XFS_HZ=100
+		DO_CPU=0
+	CPU_MAXFREQ=slowest
+	AC_HD_WITH_LM=1
+	AC_HD_WITHOUT_LM=244
+	BATT_HD=1
+	DO_HD_POWERMGMT=1
+	AC_HDPARM_POWERMGMT_WITH_LM=1
+	AC_HDPARM_POWERMGMT_WITHOUT_LM=255
+	BATT_HDPARM_POWERMGMT=1
+	HD="/dev/hda /dev/hdb /dev/hdc /dev/hdd"
+	DO_HD=1
+	ACPI_WITHOUT_AC_EVENTS=0
+	DO_SYSLOG=0
+	AC_SYSLOG_WITH_LM=/etc/syslog-on-ac-with-lm.conf
+	AC_SYSLOG_WITHOUT_LM=/etc/syslog-on-ac-without-lm.conf
+	BATT_SYSLOG=/etc/syslog-on-battery.conf
+	SYSLOG_CONF=/etc/syslog.conf
+	SYSLOG_SIGNAL_PROGRAM=syslogd
+	REMOUNT_PARTITIONS=
+else
+
+# Read the defaults
+. $0 defaults
+
 # Source config.
-if [ -f /etc/laptop-mode/laptop-mode.conf ] ; then
+if [ -r /etc/laptop-mode/laptop-mode.conf ] ; then
 	. /etc/laptop-mode/laptop-mode.conf
 else
-	echo $0: Configuration file /etc/laptop-mode/laptop-mode.conf not present.
+	echo $0: Configuration file /etc/laptop-mode/laptop-mode.conf not present or not readable.
 	exit 1
 fi
 
@@ -176,10 +220,12 @@ if [ -d /proc/acpi/ac_adapter ] ; then
 	ADAPTERS_FOUND=0
 	ON_AC=0
 	for ADAPTER in /proc/acpi/ac_adapter/* ; do
-		ADAPTERS_FOUND=1
-		STATUS=`awk '/^state: / { print $2 }' $ADAPTER/state`
-		if [ "$STATUS" = "on-line" ] ; then
-			ON_AC=1
+		if [ -f $ADAPTER/state ] ; then
+			ADAPTERS_FOUND=1
+			STATUS=`awk '/^state: / { print $2 }' $ADAPTER/state`
+			if [ "$STATUS" = "on-line" ] ; then
+				ON_AC=1
+			fi
 		fi
 	done
 elif [ -f /proc/apm ] ; then
@@ -282,21 +328,37 @@ case "$ACTION" in
 		esac
 		if [ $DO_REMOUNTS -eq 1 ]; then
 			cat /etc/mtab | while read DEV MP FST OPTS DUMP PASS ; do
-				PARSEDOPTS="$(parse_mount_opts "$OPTS")"
-				if [ "$FST" = 'unknown' ]; then
-					FST=$(deduce_fstype $MP)
+				if [ "$REMOUNT_PARTITIONS" != "" ] ; then
+					if ( echo " $REMOUNT_PARTITIONS " | grep $DEV > /dev/null ) ; then
+						DO=1
+					else
+						DO=0
+					fi
+				else
+					DO=0
+					for THISHD in $HD ; do
+						if ( echo " $DEV" | grep "$THISHD" > /dev/null ) ; then
+							DO=1
+						fi
+					done
 				fi
-				case "$FST" in
-					"ext3"|"reiserfs")
-						PARSEDOPTS="$(parse_mount_opts commit "$OPTS")"
-						mount $DEV -t $FST $MP -o remount,$PARSEDOPTS,commit=$MAX_AGE$NOATIME_OPT
-						;;
-					"xfs")
-						mount $DEV -t $FST $MP -o remount,$OPTS$NOATIME_OPT
-						;;
-				esac
-				if [ -b $DEV ] ; then
-					blockdev --setra $(($READAHEAD * 2)) $DEV > /dev/null 2>&1
+				if [ "$DO" -ne 0 ] ; then
+					PARSEDOPTS="$(parse_mount_opts "$OPTS")"
+					if [ "$FST" = 'unknown' ]; then
+						FST=$(deduce_fstype $MP)
+					fi
+					case "$FST" in
+						"ext3"|"reiserfs")
+							PARSEDOPTS="$(parse_mount_opts commit "$OPTS")"
+							mount $DEV -t $FST $MP -o remount,$PARSEDOPTS,commit=$MAX_AGE$NOATIME_OPT
+							;;
+						"xfs")
+							mount $DEV -t $FST $MP -o remount,$OPTS$NOATIME_OPT
+							;;
+					esac
+					if [ -b $DEV ] ; then
+						blockdev --setra $(($READAHEAD * 2)) $DEV > /dev/null 2>&1
+					fi
 				fi
 			done
 		fi
@@ -340,23 +402,39 @@ case "$ACTION" in
 		esac
 		if [ $DO_REMOUNTS -eq 1 ] ; then
 			cat /etc/mtab | while read DEV MP FST OPTS DUMP PASS ; do
-				# Reset commit and atime options to defaults.
-				if [ "$FST" = 'unknown' ]; then
-					FST=$(deduce_fstype $MP)
+				if [ "$REMOUNT_PARTITIONS" != "" ] ; then
+					if ( echo " $REMOUNT_PARTITIONS " | grep $DEV > /dev/null ) ; then
+						DO=1
+					else
+						DO=0
+					fi
+				else
+					DO=0
+					for THISHD in $HD ; do
+						if ( echo " $DEV" | grep "$THISHD" > /dev/null ) ; then
+							DO=1
+						fi
+					done
 				fi
-				case "$FST" in
-					"ext3"|"reiserfs")
-						PARSEDOPTS="$(parse_mount_opts_wfstab $DEV commit $OPTS)"
-						PARSEDOPTS="$(parse_yesno_opts_wfstab $DEV atime atime $PARSEDOPTS)"
-						mount $DEV -t $FST $MP -o remount,$PARSEDOPTS
-						;;
-					"xfs")
-						PARSEDOPTS="$(parse_yesno_opts_wfstab $DEV atime atime $OPTS)"
-						mount $DEV -t $FST $MP -o remount,$PARSEDOPTS
-						;;
-				esac
-				if [ -b $DEV ] ; then
-					blockdev --setra 256 $DEV > /dev/null 2>&1
+				if [ "$DO" -ne 0 ] ; then
+					# Reset commit and atime options to defaults.
+					if [ "$FST" = 'unknown' ]; then
+						FST=$(deduce_fstype $MP)
+					fi
+					case "$FST" in
+						"ext3"|"reiserfs")
+							PARSEDOPTS="$(parse_mount_opts_wfstab $DEV commit $OPTS)"
+							PARSEDOPTS="$(parse_yesno_opts_wfstab $DEV atime atime $PARSEDOPTS)"
+							mount $DEV -t $FST $MP -o remount,$PARSEDOPTS
+							;;
+						"xfs")
+							PARSEDOPTS="$(parse_yesno_opts_wfstab $DEV atime atime $OPTS)"
+							mount $DEV -t $FST $MP -o remount,$PARSEDOPTS
+							;;
+					esac
+					if [ -b $DEV ] ; then
+						blockdev --setra 256 $DEV > /dev/null 2>&1
+					fi
 				fi
 			done
 		fi
@@ -408,6 +486,12 @@ if [ $DO_SYSLOG -eq 1 ] ; then
 		ln -fs $BATT_SYSLOG $SYSLOG_CONF
 	fi
 	# Notify syslogd of configuration change.
-	killall -HUP syslogd		
+	if [ "$SYSLOG_SIGNAL_PROGRAM" != "" ] ; then
+		killall -q -HUP $SYSLOG_SIGNAL_PROGRAM
+	fi
 fi
 exit 0
+
+# This fi closes the initial if [ "$1" == "defaults" ]. It is not indented
+# because that would indent almost the whole file. :)
+fi

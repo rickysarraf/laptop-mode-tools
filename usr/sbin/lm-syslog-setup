@@ -7,6 +7,7 @@ if [ ! -f /etc/laptop-mode/laptop-mode.conf -o ! -f /usr/sbin/laptop_mode ] ; th
   exit 1
 fi
 
+. /usr/sbin/laptop_mode defaults
 . /etc/laptop-mode/laptop-mode.conf
 
 if [ ! -f $SYSLOG_CONF ] ; then
