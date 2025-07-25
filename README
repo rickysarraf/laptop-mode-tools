@@ -546,6 +546,19 @@ History
 			  The real problem is in the kernel, I submitted
 			  patches to fix that problem.
 
+1.23	 4 Feb 2006     * Fixed up MINIMUM_BATTERY_CHARGE_MAH processing.
+			* Fixed handling of multiple battery slots when
+			  only one battery is present.
+			* Fixed up auto-hibernation. It should work now.
+			* Removed ACPI_WITHOUT_AC_EVENTS. No longer needed,
+			  as all the processing is done by "laptop_mode
+			  auto".
+			* Clarified manpage laptop-mode.conf so that it
+			  is clear that CONTROL_CPU_FREQUENCY also 
+			  switches governor control.
+			* Fixed udev media detection. The fallback still
+			  worked, but it's cleaner if it works this way.
+			
 
 References
 ----------
