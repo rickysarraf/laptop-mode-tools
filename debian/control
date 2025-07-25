@@ -11,7 +11,7 @@ Homepage: https://github.com/rickysarraf/laptop-mode-tools
 
 Package: laptop-mode-tools
 Architecture: all
-Depends: ${misc:Depends}, lsb-base (>= 3.0-10), util-linux (>= 2.13), psmisc
+Depends: ${misc:Depends}, lsb-release, util-linux (>= 2.13), psmisc
 Recommends: hdparm, sdparm, ethtool, net-tools, wireless-tools, udev, python3-pyqt5, rfkill
 Suggests: acpid | apmd | pbbuttonsd | pmud
 Conflicts: noflushd
