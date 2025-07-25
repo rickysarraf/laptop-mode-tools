@@ -8,6 +8,7 @@ laptop-mode-tools (1.74-2) UNRELEASED; urgency=medium
   * cme fix dpkg-control
   * d/control: Add Pre-Depends: ${misc:Pre-Depends}
   * d/watch: Fix template
+  * d/copyright: Fix Source URL
 
  -- Andreas Tille <tille@debian.org>  Fri, 25 Jul 2025 08:05:52 +0200
 

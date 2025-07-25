@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: laptop-mode-tools
 Upstream-Contact: Ritesh Raj Sarraf <rrs@researchut.com
-Source: http://samwel.tk/laptop_mode/
+Source: https://github.com/rickysarraf/laptop-mode-tools
 
 Files: *
 Copyright: 2004-2010 Bart Samwel
