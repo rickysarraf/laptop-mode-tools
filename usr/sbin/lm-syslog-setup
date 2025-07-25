@@ -17,7 +17,10 @@ fi
 
 echo This script helps you to set up separate syslog.conf files for the
 echo various modes a laptop can be in. Switching between the configurations
-echo is managed by the Laptop Mode Tools.
+echo is managed by the Laptop Mode Tools. While laptop mode is enabled, your
+echo original syslog.conf will be saved with with the .no-lm extension, i.e.
+echo it will be called $SYSLOG_CONF.no-lm. While laptop mode is NOT enabled,
+echo your syslog.conf will be as normal.
 echo
 
 if [ "`readlink $SYSLOG_CONF`" != "" ] ; then

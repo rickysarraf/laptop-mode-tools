@@ -18,6 +18,20 @@ if [ "$INIT_D" == "" ] ; then
 	fi
 fi
 
+if ( which invoke-rc.d > /dev/null ) ; then
+	# Debian uses invoke-rc.d
+	RCPROG=invoke-rc.d
+	INITSCRIPT=laptop-mode
+elif ( which service > /dev/null ) ; then
+	# RedHat uses service
+	RCPROG=service
+	INITSCRIPT=laptop-mode
+else
+	# Any other -- we start it ourselves.
+	RCPROG=
+	INITSCRIPT=$INIT_D/laptop-mode
+fi
+
 if [ "`whoami`" != "root" ] ; then
 	echo "You need to be root to install the laptop mode tools."
 	exit 10
@@ -26,6 +40,9 @@ fi
 if [ ! -f /proc/sys/vm/laptop_mode ] ; then
 	echo "Warning: the kernel you are running does not support laptop mode."
 fi
+
+echo 'Stopping existing laptop mode service (if any).'
+$RCPROG $INITSCRIPT stop
 
 INSTALL="install -o root -g root"
 
@@ -40,6 +57,13 @@ elif ( ! $INSTALL -m 600 etc/laptop-mode/laptop-mode.conf /etc/laptop-mode ) ; t
 	echo "$0: Failed to install configuration file in /etc/laptop-mode/laptop-mode.conf. Installation failed."
 	exit 12
 fi
+
+mkdir -p /etc/laptop-mode/nolm-ac-start
+mkdir -p /etc/laptop-mode/nolm-ac-stop
+mkdir -p /etc/laptop-mode/lm-ac-start
+mkdir -p /etc/laptop-mode/lm-ac-stop
+mkdir -p /etc/laptop-mode/batt-start
+mkdir -p /etc/laptop-mode/batt-stop
 
 if [ -f /etc/default/laptop-mode -a "$ALREADY_EXISTED" -eq 0 ] ; then
         echo "Found old configuration file in /etc/default/laptop-mode. Moving to the new location."
@@ -186,20 +210,6 @@ fi
 if ( ! cp man/* $MAN_D ) ; then
   echo "$0: Could not copy manual pages to $MAN_D. Installation failed."
   exit 23
-fi
-
-if ( which invoke-rc.d > /dev/null ) ; then
-	# Debian uses invoke-rc.d
-	RCPROG=invoke-rc.d
-	INITSCRIPT=laptop-mode
-elif ( which service > /dev/null ) ; then
-	# RedHat uses service
-	RCPROG=service
-	INITSCRIPT=laptop-mode
-else
-	# Any other -- we start it ourselves.
-	RCPROG=
-	INITSCRIPT=$INIT_D/laptop-mode
 fi
 
 if ( ! $RCPROG $INITSCRIPT start ) ; then
