@@ -49,57 +49,7 @@ install: build
 	dh_installdirs
 
 	# Add here commands to install the package into debian/laptop-mode-tools.
-	install -m755 -d $(DESTDIR)/etc/laptop-mode
-	install -m755 -d $(DESTDIR)/etc/acpi/events
-	install -m755 -d $(DESTDIR)/etc/acpi/actions
-	install -m755 -d $(DESTDIR)/usr/sbin
-	install -m755 -d $(DESTDIR)/usr/share/applications
-	install -m755 -d $(DESTDIR)/usr/share/pixmaps
-	install -m755 -d $(DESTDIR)/usr/share/laptop-mode-tools/modules
-	install -m755 -d $(DESTDIR)/usr/share/laptop-mode-tools/module-helpers
-	install -m755 -d $(DESTDIR)/usr/lib/tmpfiles.d
-	install -m755 -d $(DESTDIR)/etc/apm/event.d
-	install -m755 -d $(DESTDIR)/etc/power/scripts.d
-	install -m755 -d $(DESTDIR)/etc/power/event.d
-	install -m755 -d $(DESTDIR)$(deb_udevdir)/rules.d
-	install -m755 -d $(DESTDIR)$(deb_systemdsystemunitdir)
-	install -m755 -d $(DESTDIR)/usr/lib/pm-utils/sleep.d
-	install -m755 -d $(DESTDIR)/etc/laptop-mode/batt-start
-	install -m755 -d $(DESTDIR)/etc/laptop-mode/batt-stop
-	install -m755 -d $(DESTDIR)/etc/laptop-mode/lm-ac-start
-	install -m755 -d $(DESTDIR)/etc/laptop-mode/lm-ac-stop
-	install -m755 -d $(DESTDIR)/etc/laptop-mode/nolm-ac-start
-	install -m755 -d $(DESTDIR)/etc/laptop-mode/nolm-ac-stop
-	install -m755 -d $(DESTDIR)/etc/laptop-mode/conf.d
-	install -m755 -d $(DESTDIR)/etc/laptop-mode/conf.d/board-specific
-	install -m755 -d $(DESTDIR)/etc/laptop-mode/modules
-	install -m644 etc/laptop-mode/laptop-mode.conf $(DESTDIR)/etc/laptop-mode/laptop-mode.conf
-	install -m644 etc/laptop-mode/conf.d/* $(DESTDIR)/etc/laptop-mode/conf.d
-	install -m644 README.Board-Specific $(DESTDIR)/etc/laptop-mode/conf.d/board-specific
-	install -m755 etc/acpi/actions/* $(DESTDIR)/etc/acpi/actions
-	install -m644 etc/acpi/events/* $(DESTDIR)/etc/acpi/events
-	install -m755 etc/apm/event.d/* $(DESTDIR)/etc/apm/event.d
-	install -m755 etc/power/scripts.d/* $(DESTDIR)/etc/power/scripts.d
-	install -m755 etc/power/event.d/* $(DESTDIR)/etc/power/event.d
-	install -m644 etc/rules/99-laptop-mode.rules $(DESTDIR)$(deb_udevdir)/rules.d
-	install -m755 etc/rules/lmt-udev $(DESTDIR)$(deb_udevdir)/lmt-udev
-	install -m644 etc/systemd/laptop-mode.service $(DESTDIR)$(deb_systemdsystemunitdir)/laptop-mode.service
-	install -m644 etc/systemd/laptop-mode.timer $(DESTDIR)$(deb_systemdsystemunitdir)/laptop-mode.timer
-	install -m644 etc/systemd/lmt-poll.service $(DESTDIR)$(deb_systemdsystemunitdir)/lmt-poll.service
-	install -m644 etc/systemd/laptop-mode.conf.tmpfiles $(DESTDIR)/usr/lib/tmpfiles.d/laptop-mode.conf
-	install -m755 usr/lib/pm-utils/sleep.d/* $(DESTDIR)/usr/lib/pm-utils/sleep.d
-	install -m755 usr/sbin/laptop_mode $(DESTDIR)/usr/sbin
-	install -m755 usr/sbin/lm-syslog-setup $(DESTDIR)/usr/sbin
-	install -m755 usr/sbin/lm-profiler $(DESTDIR)/usr/sbin
-	install -m755 usr/share/laptop-mode-tools/modules/* $(DESTDIR)/usr/share/laptop-mode-tools/modules
-	install -m755 usr/share/laptop-mode-tools/module-helpers/* $(DESTDIR)/usr/share/laptop-mode-tools/module-helpers
-	install -m755 gui/lmt-config-gui $(DESTDIR)/usr/sbin/lmt-config-gui
-	install -m755 gui/lmt-config-gui-pkexec $(DESTDIR)/usr/sbin/lmt-config-gui-pkexec
-	install -m644 gui/lmt.py $(DESTDIR)/usr/share/laptop-mode-tools/lmt.py
-	install -m644 gui/laptop-mode-tools.svg $(DESTDIR)/usr/share/pixmaps/
-	install -m644 gui/laptop-mode-tools.desktop $(DESTDIR)/usr/share/applications/
-	install -m644 gui/laptop-mode-tools.svg $(DESTDIR)/usr/share/pixmaps/
-	install -m644 usr/share/polkit-1/actions/org.linux.lmt.gui.policy $(DESTDIR)/usr/share/polkit-1/actions/
+	DESTDIR=$(DESTDIR) INSTALL=install MAN_D=/usr/share/man LIB_D=/usr/lib ./install.sh
 
 # Build architecture-independent files here.
 binary-arch: build install
