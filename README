@@ -34,22 +34,28 @@ History
                        * Various other fixes (thanks to Peter Ross)
 		       
  0.93   28 July 2004   * Various small fixes.
-                       * Enable laptop mode when booting on battery. (Tested only
-		         on Debian, feedback on other distributions wanted!)
+                       * Enable laptop mode when booting on battery. (Tested
+		         only on Debian, feedback on other distributions
+			 wanted!)
 			 
- 0.94   29 July 2004   * Added Debian packaging support. If you use Debian, please
-                         use the package provided on the laptop-mode-tools
-		         website.
-                       * Moved laptop_mode script to /usr/sbin/laptop_mode, because
-		         it uses programs in /usr.
-		       *  Moved Debian-style config file to /etc/laptop-mode/laptop-mode.conf
-		         (/etc/default/laptop-mode is intended only for init-scripts.)
-		       * Wrote manual pages (not installed in non-Debian for now.)
+ 0.94   29 July 2004   * Added Debian packaging support. If you use Debian,
+                         please use the package provided on the
+			 laptop-mode-tools website.
+                       * Moved laptop_mode script to /usr/sbin/laptop_mode,
+		         because it uses programs in /usr.
+		       * Moved Debian-style config file to
+		         /etc/laptop-mode/laptop-mode.conf
+		         (/etc/default/laptop-mode is intended only for
+			 init-scripts.)
+		       * Wrote manual pages (not installed in non-Debian for
+		         now.)
 
  0.95   31 July 2004   * Moved Debian support into a separate patch.
                        * Fixed bashism in /etc/init.d/laptop-mode
-		       * Move all config files to /etc/laptop-mode/laptop-mode.conf
-		       * Add support for "always-on", using LAPTOP_MODE_ALWAYS_ON=1 in config file.
+		       * Move all config files to
+		         /etc/laptop-mode/laptop-mode.conf
+		       * Add support for "always-on", using
+		         LAPTOP_MODE_ALWAYS_ON=1 in config file.
 
  0.96   05 Aug 2004    * Installer was broken in 0.95.
                        * APM scripts now support LAPTOP_MODE_ALWAYS_ON as well (i.e. they didn't before :) )
@@ -58,11 +64,12 @@ History
  0.97   12 Aug 2004    * Fixed bug in APM script -- it was backwards. :)
                        * Fixed default setting for HD.
 
- 0.98   18 Aug 2004    * Fixed bug in ACPI battery script -- missing discharge rate would lead to
-                         division by zero.
-		       * Added "auto" option to /usr/sbin/laptop_mode script. This autodetects
-		         the AC state and enables/disables laptop mode accordingly, using either
-			 on_ac_power (if available) or using the /proc/acpi and /proc/apm
+ 0.98   18 Aug 2004    * Fixed bug in ACPI battery script -- missing discharge
+ 			 rate would lead to division by zero.
+		       * Added "auto" option to /usr/sbin/laptop_mode script.
+		         This autodetects the AC state and enables/disables
+			 laptop mode accordingly, using either on_ac_power
+			 (if available) or using the /proc/acpi and /proc/apm
 			 values.
 		       * Modified the APM and ACPI event scripts to simply call "laptop_mode auto".
 
@@ -92,7 +99,8 @@ History
 		         1 (was 5).
 		       * Increased default value for DIRTY_RATIO to 60 (was
 		         40 previously).
-		       * Default value for HD changed to "/dev/hda /dev/hdb /dev/hdc /dev/hdd".
+		       * Default value for HD changed to "/dev/hda /dev/hdb
+		         /dev/hdc /dev/hdd".
 		       * Corrected documentation to state that READAHEAD is in
 		         kilobytes, not in 512-byte sectors.
 		       * Added option ACPI_WITHOUT_AC_EVENTS. Use this if your
@@ -104,8 +112,8 @@ History
                          parameters in config file, which were not all updated
 			 correctly in the previous version.
 		       * Updated the version number 0.100 in the release notes
-		         to 1.00. Just goes to show how long I doubted on whether
-			 to call it 1.00. :)
+		         to 1.00. Just goes to show how long I doubted on
+			 whether to call it 1.00. :)
 		       * Changed the way the config file is read. Formerly used
 		         the construct ${VAR:-'value'} to set defaults, now I
 			 simply set the values and then source the config file.
@@ -131,15 +139,15 @@ History
 			 LAPTOP_MODE_ALWAYS_ON is enabled). The latter value
 			 is used when AC power is present and laptop mode is
 			 disabled. The AC_HDPARM_POWERMGMT option has been split
-			 in the same way. The old option AC_HD is still supported,
-			 if the config file specifies it then it overrides both
-			 new config values.
-		       * Ripped usage of on_ac_power out of the script and included
-		         native support for pmud. This is because on_ac_power is
-			 part of apmd, and doesn't support pmud natively (except
-			 for the Debian version, which does support pmud). I don't
-			 want to depend on having apmd installed or on running on
-			 a Debian distro.
+			 in the same way. The old option AC_HD is still
+			 supported, if the config file specifies it then it
+			 overrides both new config values.
+		       * Ripped usage of on_ac_power out of the script and
+		         included native support for pmud. This is because
+			 on_ac_power is part of apmd, and doesn't support pmud
+			 natively (except for the Debian version, which does
+			 support pmud). I don't want to depend on having apmd
+			 installed or on running on a Debian distro.
 
 1.02    3 Oct 2004     * Bugfix release. The calls to chkconfig in the installer
 		         didn't work because the installer wrongfully detected
@@ -147,9 +155,10 @@ History
 
 1.03   27 Oct 2004     * Add LM_WHEN_LID_CLOSED, to enable laptop mode when the
 		         laptop's lid is closed. Only works on ACPI.
-		       * Fixed incorrect default in a comment in the config file.
-		       * Fixed a bug in 1.01 which meant that laptop mode was never
-		         enabled when using APM.
+		       * Fixed incorrect default in a comment in the config
+		         file.
+		       * Fixed a bug in 1.01 which meant that laptop mode was
+		         never enabled when using APM.
 
 1.04    9 Nov 2004     * SEE ALSO sections in manpages updated to respect common
                          conventions.
@@ -224,7 +233,8 @@ History
 			  off or on depending on the power and laptop mode
 			  state. This is ENABLED by default -- it always
 			  sets write caching off when you are on laptop mode.
-			* Support fstypes in fstab with fallbacks, e.g. "ext3,ext2".
+			* Support fstypes in fstab with fallbacks, e.g.
+			  "ext3,ext2".
 			* Allow REMOUNT_PARTITIONS to contain mount points
 			  as well as devices.
 			* Add "auto" keyword to REMOUNT_PARTITIONS, as a
@@ -307,9 +317,67 @@ History
 			  
 1.10    14 Aug 2005	* Verbose output was on by default in earlier config
 			  files.
-			* Absence of AC adapters was interpreted as battery mode.
+			* Absence of AC adapters was interpreted as battery 
+			  mode.
 			* HD powermanagement default was incorrect for when
 			  laptop mode was not active.
+
+1.11	28 Oct 2005     * Cosmetic fix: "laptop_mode status" tried to get the
+			  readahead setting for block devices that weren't,
+			  causing error messages.
+			* Fixed backward compatibility with VERBOSE
+			  setting (now called VERBOSE_OUTPUT), because
+			  Debian's init system may define this before calling
+			  laptop_mode.
+			* Cosmetic fix: sed would be run on
+			  /var/run/laptop-mode-nolm-mount-opts when it didn't
+			  yet exist, causing an error message.
+			* Cosmetic fix: hdparm is not required, but it would
+			  be called even if it wasn't installed. Now a
+			  warning message is given instead, if any of the
+			  hdparm-requiring options are enabled while hdparm
+			  is not installed.
+			* Changed default for CONTROL_HD_POWERMGMT to 0.
+			  Some people have been experiencing system crashes
+			  when their hard drives' powermgmt settings were
+			  modified.
+			* Cosmetic fix: updated config file to be 80-column
+			  compliant.
+			* Added ACPI-ONLY marker to every configuration
+			  setting that only works on ACPI.
+			* Instead of /var/run/laptop-mode-active, there is
+			  now /var/run/laptop-mode-state, which contains
+			  both the laptop mode and power state. This is used
+			  to detect actual state changes, something which was
+			  not possible before. If the state doesn't change,
+			  then laptop_mode doesn't do anything.
+			* Added support for controlling the CPU minimum
+			  frequency, and frequency scaling governor. Thanks
+			  to nokos for contributing this.
+			* Added the ability to run start/stop scripts. Thanks
+			  to Jan Polacek for the inspiration. You can put
+			  links to init scripts (or any other scripts that
+			  take "start" and "stop" commands) in the following
+			  directories:
+			    /etc/laptop-mode/nolm-ac-start
+			    /etc/laptop-mode/nolm-ac-stop
+			    /etc/laptop-mode/lm-ac-start
+			    /etc/laptop-mode/lm-ac-stop
+			    /etc/laptop-mode/batt-start
+			    /etc/laptop-mode/batt-stop
+			* Added the ability to adjust X-windows DPMS timing,
+			  using CONTROL_DPMS_STANDBY. Thanks to Jan Polacek.
+			* Fixes to useless output of hdparm when laptop mode
+			  tries to determine if a drive is a CD-ROM. Thanks to
+			  Jan Polacek.
+			* New tool "lm-profiler", based on a contribution
+			  by Jan Polacek. It provides a profile of your
+			  system's disk usage and running network services,
+			  and it can automatically disable network services
+			  and other daemons when you are running on battery,
+			  by placing links to the appropriate init scripts
+			  in /etc/laptop-mode/batt-stop.
+			
 
 References
 ----------
