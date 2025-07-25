@@ -7,8 +7,7 @@ if [ ! -f /etc/laptop-mode/laptop-mode.conf -o ! -f /usr/sbin/laptop_mode ] ; th
   exit 1
 fi
 
-. /usr/sbin/laptop_mode defaults
-. /etc/laptop-mode/laptop-mode.conf
+. /usr/sbin/laptop_mode readconfig
 
 if [ ! -f $SYSLOG_CONF ] ; then
   echo Syslog configuration file \"$SYSLOG_CONF\" not found. 
@@ -30,33 +29,33 @@ fi
 
 echo Creating config files:
 echo
-echo -n AC power, laptop mode off: $AC_SYSLOG_WITHOUT_LM
-if [ -f "$AC_SYSLOG_WITHOUT_LM" ] ; then
+echo -n AC power, laptop mode off: $NOLM_AC_SYSLOG_CONF
+if [ -f "$NOLM_AC_SYSLOG_CONF" ] ; then
   echo " (exists)"
 else
-  if ( cp -a "$SYSLOG_CONF" "$AC_SYSLOG_WITHOUT_LM" ) ; then
+  if ( cp -a "$SYSLOG_CONF" "$NOLM_AC_SYSLOG_CONF" ) ; then
     echo " (created)"
   else
     echo " (creation failed, exiting)"
     exit 1
   fi
 fi
-echo -n AC power, laptop mode on: $AC_SYSLOG_WITH_LM
-if [ -f "$AC_SYSLOG_WITH_LM" ] ; then
+echo -n AC power, laptop mode on: $LM_AC_SYSLOG_CONF
+if [ -f "$LM_AC_SYSLOG_CONF" ] ; then
   echo " (exists)"
 else
-  if ( cp -a "$SYSLOG_CONF" "$AC_SYSLOG_WITH_LM" ) ; then
+  if ( cp -a "$SYSLOG_CONF" "$LM_AC_SYSLOG_CONF" ) ; then
     echo " (created)"
   else
     echo " (creation failed, exiting)"
     exit 1
   fi
 fi
-echo -n Battery power: $BATT_SYSLOG
-if [ -f "$BATT_SYSLOG" ] ; then
+echo -n Battery power: $BATT_SYSLOG_CONF
+if [ -f "$BATT_SYSLOG_CONF" ] ; then
   echo " (exists)"
 else
-  if ( cp -a "$SYSLOG_CONF" "$BATT_SYSLOG" ) ; then
+  if ( cp -a "$SYSLOG_CONF" "$BATT_SYSLOG_CONF" ) ; then
     echo " (created)"
   else
     echo " (creation failed, exiting)"
@@ -69,7 +68,9 @@ while [ "$DO_ENABLE" != "y" -a "$DO_ENABLE" != "n" ] ; do
   read DO_ENABLE
 done
 if [ "$DO_ENABLE" == "y" ] ; then
-  if ( ! sed -i /etc/laptop-mode/laptop-mode.conf -e "s/DO_SYSLOG=0/DO_SYSLOG=1/" || ! grep DO_SYSLOG=1 /etc/laptop-mode/laptop-mode.conf ) ; then
+  sed -i /etc/laptop-mode/laptop-mode.conf -e "s/DO_SYSLOG=0/DO_SYSLOG=1/"
+  sed -i /etc/laptop-mode/laptop-mode.conf -e "s/CONTROL_SYSLOG_CONF=0/CONTROL_SYSLOG_CONF=1/"
+  if ( ! grep DO_SYSLOG=1 /etc/laptop-mode/laptop-mode.conf ) && ( ! grep CONTROL_SYSLOG_CONF=1 /etc/laptop-mode/laptop-mode.conf ) ; then
     echo Enabling the split configuration failed.
     exit 1
   else
