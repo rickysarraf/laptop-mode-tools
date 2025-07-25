@@ -14,6 +14,7 @@ laptop-mode-tools (1.74-2) UNRELEASED; urgency=medium
   * d/rules: Use install.sh instead of duplicated install commands
     Closes: #703163
   * d/rules: Switch to short dh
+  * Remove Bart Samwel from Uploaders since email is bouncing
 
  -- Andreas Tille <tille@debian.org>  Fri, 25 Jul 2025 08:05:52 +0200
 

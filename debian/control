@@ -1,6 +1,5 @@
 Source: laptop-mode-tools
 Maintainer: Ritesh Raj Sarraf <rrs@debian.org>
-Uploaders: Bart Samwel <bart@samwel.tk>
 Section: utils
 Priority: optional
 Build-Depends: debhelper-compat (= 13),
