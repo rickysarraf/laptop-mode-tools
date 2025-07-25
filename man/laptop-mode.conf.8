@@ -43,25 +43,30 @@ closed, even if the system is not working on batteries. Note that if the system 
 is not started, then laptop mode will never be started, even if this option is enabled. 
 This feature is only supported on ACPI. 
  
-.IP "\fBMINIMUM_BATTERY_MINUTES\fP" 10 
-.IP "\fBMINIMUM_BATTERY_CHARGE_MAH\fP" 10 
-.IP "\fBMINIMUM_BATTERY_CHARGE_MWH\fP" 10 
+.IP "\fBMINIMUM_BATTERY_CHARGE_PERCENT\fP" 10 
 The minimum number of battery minutes, charge (in mAh) or charge (in mWh)
 that you want to have available while your laptop is in 
 laptop mode. When the number of minutes/mAhs/mWhs goes below this value,
-laptop mode is automatically disabled. Note that some batteries do not
-report a discharge rate, which means that MINIMUM_BATTERY_MINUTES has no
-effect for these batteries.
- 
+the data loss sensitive features are automatically disabled. Note that some
+batteries do not report a discharge rate, which means that
+MINIMUM_BATTERY_MINUTES has no effect for these batteries. These options are
+only supported on ACPI.
+
+.IP "\fBDISABLE_LAPTOP_MODE_ON_CRITICAL_BATTERY_LEVEL\fP" 10 
+If this option is enabled, the data loss sensitive features of laptop mode are
+disabled when the battery reports its state as "critical". This option is only
+supported on ACPI.
+
 .IP "\fBHD\fP" 10 
-The hard drives which laptop mode should operate upon. If you have multiple hard drives, you
-should list them all in this option, separated by spaces, for example: "/dev/hda /dev/hdb".
+The hard drives which laptop mode should operate upon. If you have multiple
+hard drives, you should list them all in this option, separated by spaces, for
+example: "/dev/hda /dev/hdb".
 
 .IP "\fBPARTITIONS\fP" 10 
-This option specifies the partitions or mount points that
-laptop mode should operate upon. Separate the partitions or mount points by spaces.
-You can include the entry "auto" to stand for the partitions on the hard drives specified
-in the HD option.
+This option specifies the partitions or mount points that laptop mode should
+operate upon. Separate the partitions or mount points by spaces. You can
+include the entry "auto" to stand for the partitions on the hard drives
+specified in the HD option.
  
 .IP "\fBLM_BATT_MAX_LOST_WORK_SECONDS\fP" 10 
 .IP "\fBLM_AC_MAX_LOST_WORK_SECONDS\fP" 10 
@@ -162,15 +167,17 @@ the number!). In addition, you can use "maximum" (which is the slowest option), 
 (full speed) and "medium" (about halfway).
 
 .IP "\fBCONTROL_SYSLOG_CONF\fP" 10 
-When this option is enabled, laptop mode tools controls /etc/syslog.conf as a symlink. It will
-point /etc/syslog.conf (or the path specified by the SYSLOG_CONF configuration option) to the appropriate 
-configuration file. Please use \fBlm-syslog-setup(8)\fP to set up the filesystem, and read the \fBlm-syslog-setup(8)\fP
-manual page for more information.
+When this option is enabled, laptop mode tools controls /etc/syslog.conf as a
+symlink. It will point /etc/syslog.conf (or the path specified by the
+SYSLOG_CONF configuration option) to the appropriate configuration file. Please
+use \fBlm-syslog-setup(8)\fP to set up the filesystem, and read the
+\fBlm-syslog-setup(8)\fP manual page for more information.
  
 .IP "\fBLM_AC_SYSLOG_CONF\fP" 10 
 .IP "\fBNOLM_AC_SYSLOG_CONF\fP" 10 
 .IP "\fBBATT_SYSLOG_CONF\fP" 10 
-These options specify the path to the configuration file for syslogd which is to be used. 
+These options specify the path to the configuration file for syslogd which is
+to be used. 
  
 .IP "\fBSYSLOG_CONF_SIGNAL_PROGRAM\fP" 10 
 This option specifies the program that is to be signalled when
@@ -180,7 +187,8 @@ which works for syslogd but not necessarily for replacement
 logging packages.
  
 .IP "\fBSYSLOG_CONF\fP" 10 
-This option specifies the path to the syslog.conf config file which is to be controlled as a symlink by laptop mode tools.
+This option specifies the path to the syslog.conf config file which is to be
+controlled as a symlink by laptop mode tools.
 
 .IP "\fBCONTROL_DPMS_STANDBY\fP" 10
 When this option is enabled, laptop mode will control the DPMS
@@ -191,7 +199,8 @@ is blanked.
 .IP "\fBBATT_DPMS_STANDBY\fP" 10
 .IP "\fBLM_AC_DPMS_STANDBY\fP" 10
 .IP "\fBNOLM_AC_DPMS_STANDBY\fP" 10
-These options specify the display standby timeouts for the X displays, in seconds.
+These options specify the display standby timeouts for the X displays, in
+seconds.
 
 .IP "\fBCONTROL_TERMINAL\fP" 10
 When this option is enabled, laptop mode will control the terminal blanking
@@ -218,25 +227,19 @@ This option specifies the command that laptop mode should execute when
 auto-hibernation is triggered. Normally, this is set to something like
 "/usr/sbin/hibernate".
 
-.IP "\fBAUTO_HIBERNATION_BATTERY_MINUTES\fP" 10
-The battery level threshold for auto-hibernation, in remaining minutes.
-Some batteries do not report a discharge rate, and on those batteries this
-option will not have any effect. Use the following battery charge-based options
-instead.
+.IP "\fBAUTO_HIBERNATION_BATTERY_CHARGE_PERCENT\fP" 10
+The battery level threshold for auto-hibernation, as a percentage of total
+battery capacity.
 
-.IP "\fBAUTO_HIBERNATION_BATTERY_CHARGE_MAH\fP" 10
-.IP "\fBAUTO_HIBERNATION_BATTERY_CHARGE_MWH\fP" 10
-The battery level threshold for auto-hibernation, in mAh or mWh, respectively.
-These values are only used for batteries that do not report a discharge rate.
-Also, which one of these values is used depends on the unit in which the
-battery reports. You can check what your battery reports by looking at the
-contents of /proc/acpi/battery/*/state.
+.IP "\fBAUTO_HIBERNATION_ON_CRITICAL_BATTERY_LEVEL\fP" 10
+When this option is enabled, auto-hibernation will kick in when the battery
+reports its state as "critical".
 
 .IP "\fBCONTROL_START_STOP\fP" 10
 If this option is enabled, laptop mode tools will automatically start and stop
-daemons or other programs for you. The actual configuration of which daemons are to be
-stopped/started is done by placing links to the daemons' init scripts in the
-following directories:
+daemons or other programs for you. The actual configuration of which daemons
+are to be stopped/started is done by placing links to the daemons' init scripts
+in the following directories:
 .IP "       /etc/laptop-mode/batt-start"
 .IP "       /etc/laptop-mode/batt-stop"
 .IP "       /etc/laptop-mode/lm-ac-start"
@@ -263,37 +266,40 @@ stopped, then the daemon will be un-stopped (that is, started) while leaving
 the previous mode, and then stopped again.
 
 
-.IP "\fBCONTROL_MOUNT_OPTIONS\fP         " 10 
-When this option is enabled, laptop mode tools is allowed to control the mount options for your filesystems.
-Disabling this will break CONTROL_NOATIME, but it will most probably also break laptop mode itself, as changes
-to the mount options are crucial for achieving spun-down hard drives.
+.IP "\fBCONTROL_MOUNT_OPTIONS\fP" 10 
+When this option is enabled, laptop mode tools is allowed to control the mount
+options for your filesystems. Disabling this will break CONTROL_NOATIME, but it
+will most probably also break laptop mode itself, as changes to the mount
+options are crucial for achieving spun-down hard drives.
 
 
-.IP "\fBLM_DIRTY_RATIO\fP         " 10 
-.IP "\fBNOLM_DIRTY_RATIO\fP         " 10 
-This option specifies the percentage of system memory that is allowed to contain unwritten modified data when
-laptop mode is active. 
+.IP "\fBLM_DIRTY_RATIO\fP" 10 
+.IP "\fBNOLM_DIRTY_RATIO\fP" 10 
+This option specifies the percentage of system memory that is allowed to
+contain unwritten modified data when laptop mode is active. 
  
-.IP "\fBLM_DIRTY_BACKGROUND_RATIO\fP         " 10 
-.IP "\fBNOLM_DIRTY_BACKGROUND_RATIO\fP         " 10 
-This option specifies the percentage of system memory that is allowed to contain unwritten modified data after
-the DIRTY_RATIO barrier has been crossed. The effect of this option is that when more than DIRTY_RATIO 
-percent of memory contains modified data, the system will synchronously write back data until only DIRTY_BACKGROUND_RATIO 
-percent of memory contains modified data. 
+.IP "\fBLM_DIRTY_BACKGROUND_RATIO\fP" 10 
+.IP "\fBNOLM_DIRTY_BACKGROUND_RATIO\fP" 10 
+This option specifies the percentage of system memory that is allowed to
+contain unwritten modified data after the DIRTY_RATIO barrier has been crossed.
+The effect of this option is that when more than DIRTY_RATIO percent of memory
+contains modified data, the system will synchronously write back data until
+only DIRTY_BACKGROUND_RATIO percent of memory contains modified data. 
 
-.IP "\fBDEF_UPDATE\fP 	" 10 
-.IP "\fBDEF_XFS_AGE_BUFFER\fP 	" 10 
-.IP "\fBDEF_XFS_SYNC_INTERVAL\fP 	" 10 
-.IP "\fBDEF_XFS_BUFD_INTERVAL\fP         " 10 
-.IP "\fBDEF_MAX_AGE\fP         " 10 
-These options contain the default (non-laptop-mode) values for some kernel options that are modified
-when laptop mode is active. You do not normally need to change these, they represent the normal kernel
-defaults. 
+.IP "\fBDEF_UPDATE\fP" 10 
+.IP "\fBDEF_XFS_AGE_BUFFER\fP" 10 
+.IP "\fBDEF_XFS_SYNC_INTERVAL\fP" 10 
+.IP "\fBDEF_XFS_BUFD_INTERVAL\fP" 10 
+.IP "\fBDEF_MAX_AGE\fP" 10 
+These options contain the default (non-laptop-mode) values for some kernel
+options that are modified when laptop mode is active. You do not normally need
+to change these, they represent the normal kernel defaults. 
 
-.IP "\fBXFS_HZ\fP 	" 10 
-This option specifies the number of units in a second that is utilized by a 2.4 kernel. If you run a 2.4
-kernel with an XFS filesystem on non-Intel hardware, you need to change this option to reflect the kernel
-"ticks per second" value, which is the kernel variable HZ. Unfortunately this is not exposed anywhere, so
+.IP "\fBXFS_HZ\fP" 10 
+This option specifies the number of units in a second that is utilized by a 2.4
+kernel. If you run a 2.4 kernel with an XFS filesystem on non-Intel hardware,
+you need to change this option to reflect the kernel "ticks per second" value,
+which is the kernel variable HZ. Unfortunately this is not exposed anywhere, so
 you'll have to specify it manually.
 
 .IP "\fBLM_SECONDS_BEFORE_SYNC\fP         " 10 

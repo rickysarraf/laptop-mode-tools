@@ -1,12 +1,14 @@
 #!/bin/bash
 
-# Script to start or stop laptop_mode.
+# Script to start or stop laptop_mode, and to control various settings of the
+# kernel, hardware etc. that influence power consumption.
 #
-# This script is a part of Laptop Mode Tools. If you are running a power
-# management daemon, this script will be automatically called on power state
-# change.
+# This script is a part of Laptop Mode Tools. If you are running a supported
+# power management daemon, this script will be automatically called on power
+# state change.
 #
 # Configure laptop mode tools in /etc/laptop-mode/laptop-mode.conf.
+# Read man pages laptop-mode.conf(8) and laptop_mode(8) for more information.
 #
 # Maintainer:       Bart Samwel (bart@samwel.tk)
 # Project homepage: http://www.xs4all.nl/~bsamwel/laptop_mode/tools
@@ -18,15 +20,16 @@
 #				 Herve Eychenne
 #				 Dax Kelson
 #				 Jan Polacek
-#                                ... and many others.
+#				 ... and many others that I've stopped
+#				 keeping track of.
 #
-# Based on a script for Linux 2.4 written by Jens Axboe
+# Based on a script for Linux 2.4 written by Jens Axboe.
 
 #############################################################################
 
 # The laptop mode tools version number. Extracted by the installer makefile
 # as well, so don't change the format!
-LMTVERSION=1.27
+LMTVERSION=1.30
 
 # This script is loaded from multiple scripts to set the config defaults
 # and to read the configuration on top of those. Only when the command is
@@ -52,7 +55,6 @@ DEF_XFS_AGE_BUFFER=15
 DEF_XFS_SYNC_INTERVAL=30
 DEF_XFS_BUFD_INTERVAL=1
 XFS_HZ=100
-MINIMUM_BATTERY_MINUTES=7
 CONTROL_MOUNT_OPTIONS=1
 BATT_HD_POWERMGMT=1
 LM_AC_HD_POWERMGMT=255
@@ -102,9 +104,17 @@ NOLM_AC_TERMINAL_POWERDOWN_MINUTES=10
 NOLM_AC_TERMINAL_POWERDOWN_MINUTES=50
 ENABLE_AUTO_HIBERNATION=0
 HIBERNATE_COMMAND=/usr/sbin/hibernate
-AUTO_HIBERNATION_BATTERY_MINUTES=5
-AUTO_HIBERNATION_BATTERY_CHARGE_MAH=80
-AUTO_HIBERNATION_BATTERY_CHARGE_MWH=400
+AUTO_HIBERNATION_ON_CRITICAL_BATTERY_LEVEL=1
+DISABLE_LAPTOP_MODE_ON_CRITICAL_BATTERY_LEVEL=1
+AUTO_HIBERNATION_BATTERY_CHARGE_MAH=0
+AUTO_HIBERNATION_BATTERY_CHARGE_MWH=0
+MINIMUM_BATTERY_CHARGE_MAH=0
+MINIMUM_BATTERY_CHARGE_MWH=0
+
+# No default on these ones -- we need to detect if they have been set, for
+# backward compatibility with MINIMUM_BATTERY_MINUTES etc.
+AUTO_HIBERNATION_BATTERY_CHARGE_PERCENT=
+MINIMUM_BATTERY_CHARGE_PERCENT=
 
 # Backward compatibility variable that is sometimes
 # set externally (Debian init system)
@@ -229,6 +239,25 @@ fi
 if [ "$ENABLE_LAPTOP_MODE_ALWAYS" != "" ] ; then
 	ENABLE_LAPTOP_MODE_ON_AC="$ENABLE_LAPTOP_MODE_ALWAYS"
 fi
+if [ "$MINIMUM_BATTERY_MINUTES" != "" -a "$MINIMUM_BATTERY_CHARGE_PERCENT" == "" ] ; then
+	# Use a very conservative estimate (1% = 1 battery minute, 100 minutes in a battery)
+	# for backward compatibility.
+	MINIMUM_BATTERY_CHARGE_PERCENT="$MINIMUM_BATTERY_MINUTES"
+fi
+if [ -z "$MINIMUM_BATTERY_CHARGE_PERCENT" ] ; then
+	# Apply the default, now that we've determined that this is the minimum.
+	MINIMUM_BATTERY_CHARGE_PERCENT=3
+fi
+if [ "$AUTO_HIBERNATION_BATTERY_MINUTES" != "" -a "$AUTO_HIBERNATION_BATTERY_CHARGE_PERCENT" == "" ] ; then
+	# Use a very conservative estimate (1% = 1 battery minute, 100 minutes in a battery)
+	# for backward compatibility.
+	AUTO_HIBERNATION_BATTERY_CHARGE_PERCENT="$AUTO_HIBERNATION_BATTERY_MINUTES"
+fi
+if [ -z "$AUTO_HIBERNATION_BATTERY_CHARGE_PERCENT" ] ; then
+	# Apply the default, now that we've determined that this is the minimum.
+	AUTO_HIBERNATION_BATTERY_CHARGE_PERCENT=2
+fi
+
 
 # Postprocessing
 if [ "$VERBOSE_OUTPUT" -ne 0 ] ; then
@@ -300,7 +329,7 @@ if [ "$1" == "status" ] ; then
 		echo Laptop Mode is NOT allowed to run: /var/run/laptop-mode-enabled does not exist.
 	fi
 	echo
-	STATFILES="/proc/sys/vm/laptop_mode /proc/apm /proc/pmu/info /proc/sys/vm/bdflush /proc/sys/vm/dirty_ratio /proc/sys/fs/xfs/age_buffer /proc/sys/fs/xfs/sync_interval /proc/sys/fs/xfs/lm_age_buffer /proc/sys/fs/xfs/lm_sync_interval /proc/sys/vm/pagebuf/lm_flush_age /proc/sys/fs/xfs/xfsbufd_centisecs /proc/sys/fs/xfs/xfssyncd_centisecs /proc/sys/vm/dirty_background_ratio /proc/sys/vm/dirty_expire_centisecs /proc/sys/fs/xfs/age_buffer/centisecs /proc/sys/vm/dirty_writeback_centisecs /sys/devices/system/cpu/*/cpufreq/cpuinfo_*_freq /proc/acpi/button/lid/*/state /proc/acpi/ac_adapter/*/state /proc/acpi/battery/*/state"
+	STATFILES="/proc/sys/vm/laptop_mode /proc/apm /proc/pmu/info /proc/sys/vm/bdflush /proc/sys/vm/dirty_ratio /proc/sys/fs/xfs/age_buffer /proc/sys/fs/xfs/sync_interval /proc/sys/fs/xfs/lm_age_buffer /proc/sys/fs/xfs/lm_sync_interval /proc/sys/vm/pagebuf/lm_flush_age /proc/sys/fs/xfs/xfsbufd_centisecs /proc/sys/fs/xfs/xfssyncd_centisecs /proc/sys/vm/dirty_background_ratio /proc/sys/vm/dirty_expire_centisecs /proc/sys/fs/xfs/age_buffer/centisecs /proc/sys/vm/dirty_writeback_centisecs /sys/devices/system/cpu/*/cpufreq/cpuinfo_*_freq /sys/devices/system/cpu/*/cpufreq/scaling_governor /proc/acpi/button/lid/*/state /proc/acpi/ac_adapter/*/state /proc/acpi/battery/*/state"
 	for THISFILE in $STATFILES ; do
 		if [ -e $THISFILE ] ; then
 			echo $THISFILE:
@@ -585,52 +614,119 @@ else
 		echo "On ACPI and not on AC -- checking minimum battery charge." >> $OUTPUT
 		ENOUGH_CHARGE=0
 		ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=0
-		for BATT_INFO in /proc/acpi/battery/*/state ; do
-			echo "Checking $BATT_INFO." >> $OUTPUT
-			ACTION="`cat $BATT_INFO | grep '\(charging\|charged\)' | cut -c 26-`"
-			REMAINING=`cat $BATT_INFO | grep "remaining capacity:" | sed  "s/.* \([0-9][0-9]* \).*/\1/" `
-			if [ -z "$REMAINING" ] ; then
-				echo "Battery does not report remainig capacity. Perhaps it is not present?" >> $OUTPUT
-				REMAINING=0
-			fi
-			IN_MAH=0
-			IN_MWH=0
-			if ( cat $BATT_INFO | grep mWh > /dev/null ) ; then
-				IN_MWH=1
-			elif ( cat $BATT_INFO | grep mAh > /dev/null ) ; then
-	        		IN_MAH=1
-			fi
-			if [ "$ACTION" == "discharging" -o "$ACTION" == "charged" ] ; then
-				PRESENT_RATE=`cat $BATT_INFO | grep "present rate:" | sed  "s/.* \([0-9][0-9]* \).*/\1/" | sed "s/.* unknown.*/0/" `
-				if [ "$ACTION" == "discharging" -a "$PRESENT_RATE" -ne 0 ] ; then
-					if (($REMAINING * 60 / $PRESENT_RATE >= $MINIMUM_BATTERY_MINUTES)) ; then
+		for BATT in /proc/acpi/battery/* ; do
+			PREV_ENOUGH_CHARGE=$ENOUGH_CHARGE
+			PREV_ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=$ENOUGH_CHARGE_TO_PREVENT_HIBERNATION
+
+			BATT_STATE=$BATT/state
+			BATT_INFO=$BATT/info
+			echo "Checking info and state for $BATT." >> $OUTPUT
+
+			# Only do if the battery is present
+			if ( cat $BATT_INFO | grep "present:.*yes" > /dev/null ) ; then
+				FOUND_AN_ENABLED_CHECK=0
+				FOUND_AN_ENABLED_HIBERNATION_CHECK=0
+				
+				# Get the remaining capacity.
+				REMAINING=`cat $BATT_STATE | grep "remaining capacity:" | sed  "s/.* \([0-9][0-9]* \).*/\1/" `
+				if [ -z "$REMAINING" ] ; then
+					echo "Battery does not report remaining capacity. Perhaps it is not present?" >> $OUTPUT
+					REMAINING=0
+				fi
+				echo "Remaining charge: $REMAINING" >> $OUTPUT
+	
+				CAPACITY=`cat $BATT_INFO | grep "design capacity:" | sed  "s/.* \([0-9][0-9]* \).*/\1/" `
+				if [ -z "$CAPACITY" ] ; then
+					CAPACITY=0
+				fi
+				echo "Design capacity: $CAPACITY" >> $OUTPUT
+	
+				# Check the charge percentage
+				if [ "$MINIMUM_BATTERY_CHARGE_PERCENT" -ne 0 ] ; then
+					FOUND_AN_ENABLED_CHECK=1
+					if [ "$CAPACITY" -eq 0 ] ; then
+						echo "WARNING: Battery does not report a design capacity. Minimum battery"
+						echo "charge checking does not work without a design capacity."
+					elif [ "$(($REMAINING * 100 / $CAPACITY))" -ge "$MINIMUM_BATTERY_CHARGE_PERCENT" ] ; then
 						ENOUGH_CHARGE=1
 					fi
-					if (($REMAINING * 60 / $PRESENT_RATE >= $AUTO_HIBERNATION_BATTERY_MINUTES)) ; then
+				fi
+				if [ "$AUTO_HIBERNATION_BATTERY_CHARGE_PERCENT" -ne 0 ] ; then
+					FOUND_AN_ENABLED_HIBERNATION_CHECK=1
+					if [ "$CAPACITY" -eq 0 ] ; then
+						echo "WARNING: Battery does not report a design capacity. Auto hibernation"
+						echo "does not work without a design capacity."
+					elif [ "$(($REMAINING * 100 / $CAPACITY))" -ge "$AUTO_HIBERNATION_BATTERY_CHARGE_PERCENT" ] ; then
 						ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
 					fi
-				elif [ "$IN_MAH" -ne 0 ] ; then
-					if [ "$REMAINING" -ge "$MINIMUM_BATTERY_CHARGE_MAH" ] ; then
-						ENOUGH_CHARGE=1
+				fi
+	
+				#
+				# Fallback: hard values.
+				#
+				# Determine the reporting unit.
+				IN_MAH=0
+				IN_MWH=0
+				if ( cat $BATT_INFO | grep mWh > /dev/null ) ; then
+					IN_MWH=1
+				elif ( cat $BATT_INFO | grep mAh > /dev/null ) ; then
+					IN_MAH=1
+				fi
+				
+				if [ "$IN_MAH" -ne 0 ] ; then
+					if [ "$MINIMUM_BATTERY_CHARGE_MAH" -ne 0 ] ; then
+						FOUND_AN_ENABLED_CHECK=1
+						if [ "$REMAINING" -ge "$MINIMUM_BATTERY_CHARGE_MAH" ] ; then
+							ENOUGH_CHARGE=1
+						fi
 					fi
-					if [ "$REMAINING" -ge "$AUTO_HIBERNATION_BATTERY_CHARGE_MAH" ] ; then
-						ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
-					fi					
+					if [ "$AUTO_HIBERNATION_BATTERY_CHARGE_MAH" -ne 0 ] ; then
+						FOUND_AN_ENABLED_HIBERNATION_CHECK=1
+						if [ "$REMAINING" -ge "$AUTO_HIBERNATION_BATTERY_CHARGE_MAH" ] ; then
+							ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
+						fi
+					fi
 				elif [ "$IN_MWH" -ne 0 ] ; then
-					if [ "$REMAINING" -ge "$MINIMUM_BATTERY_CHARGE_MWH" ] ; then
-						ENOUGH_CHARGE=1
+					if [ "$MINIMUM_BATTERY_CHARGE_MWH" -ne 0 ] ; then
+						FOUND_AN_ENABLED_CHECK=1
+						if [ "$REMAINING" -ge "$MINIMUM_BATTERY_CHARGE_MWH" ] ; then
+							ENOUGH_CHARGE=1
+						fi
 					fi
-					if [ "$REMAINING" -ge "$AUTO_HIBERNATION_BATTERY_CHARGE_MWH" ] ; then
-						ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
+					if [ "$AUTO_HIBERNATION_BATTERY_CHARGE_MWH" -ne 0 ] ; then
+						FOUND_AN_ENABLED_HIBERNATION_CHECK=1
+						if [ "$REMAINING" -ge "$AUTO_HIBERNATION_BATTERY_CHARGE_MWH" ] ; then
+							ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
+						fi
 					fi
 				else
-					echo "ERROR: Failed to determine battery charge. Battery charge units are not in"
+					echo "Failed to determine battery charge. Battery charge units are not in"
 					echo "mWh or mAh."
 				fi
-			elif [ "$ACTION" == "charging" ] ; then
-				echo "Weird: not on AC but battery is charging???" >> $OUTPUT
-				ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
-				ENOUGH_CHARGE=1
+				
+				CAP_STATE=`cat "$BATT_STATE" | sed -r 's/^capacity state:\s*(.*)\s*$/\1/;t;d'`
+				if [ "$DISABLE_LAPTOP_MODE_ON_CRITICAL_BATTERY_LEVEL" -ne 0 ] ; then
+					if [ "$CAP_STATE" == "critical" ] ; then				
+						# Restore the state we had before checking this battery, so that
+						# this battery does not count as having enough charge.
+						ENOUGH_CHARGE=$PREV_ENOUGH_CHARGE
+					elif [ "$FOUND_AN_ENABLED_CHECK" -eq 0 ] ; then
+						# This is the only check that is enabled. In that case a non-critical
+						# battery level counts as "enough". (If we would count non-critical
+						# battery levels as enough *always*, then the other settings would
+						# have no effect; this is only a final fallback.)
+						ENOUGH_CHARGE=1
+					fi
+				fi
+				if [ "$AUTO_HIBERNATION_ON_CRITICAL_BATTERY_LEVEL" -ne 0 ] ; then
+					if [ "$CAP_STATE" == "critical" ] ; then				
+						ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=$PREV_ENOUGH_CHARGE_TO_PREVENT_HIBERNATION
+					elif [ "$FOUND_AN_ENABLED_HIBERNATION_CHECK" -eq 0 ] ; then
+						ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
+					fi
+				fi
+			else
+				echo "Battery is not present." >> $OUTPUT
 			fi
 		done
 		if [ "$ENABLE_AUTO_HIBERNATION" -ne 0 -a "$ENOUGH_CHARGE_TO_PREVENT_HIBERNATION" -eq 0 ] ; then
@@ -1057,7 +1153,7 @@ is_capable() {
 	local BUS=
 
 	HAVE_UDEVINFO=0
-	if [ -x "$(which udevinfo)" ] ; then
+	if [ -x "$(which udevinfo 2> /dev/null)" ] ; then
 		UDEVVERSION=$(udevinfo -V | awk '{ print $3; }')
 		if [ "$UDEVVERSION" -gt 70 ] ; then
 			HAVE_UDEVINFO=1
@@ -1112,7 +1208,7 @@ is_capable() {
 	fi
 
 	if [ -z "$MEDIA" ] ; then
-		if [ -x "$(which hdparm)" ]; then
+		if [ -x "$(which hdparm 2> /dev/null)" ]; then
 			echo -n "Querying $1 type using hdparm: " >> $OUTPUT
 			if hdparm -I $1 2> $OUTPUT | grep -q CD-ROM >> $OUTPUT 2>&1 ; then
 				MEDIA=cd
@@ -1177,7 +1273,7 @@ if [ $CONTROL_HD_POWERMGMT -eq 1 ] ; then
 	for THISHD in $HD ; do
 		if is_capable $THISHD POWERMGMT ; then
 			if is_capable $THISHD HDPARM ; then
-				if [ ! -e `which hdparm` ] ; then
+				if [ ! -e `which hdparm 2> /dev/null` ] ; then
 					echo "ERROR: hdparm not installed."
 				else
 					echo "Executing: hdparm -B $HD_POWERMGMT $THISHD" >> $OUTPUT
@@ -1213,14 +1309,14 @@ if [ $CONTROL_HD_IDLE_TIMEOUT -eq 1 ] ; then
 	for THISHD in $HD ; do
 		if is_capable $THISHD IDLE_TIMEOUT ; then
 			if is_capable $THISHD HDPARM ; then
-				if [ ! -e `which hdparm` ] ; then
+				if [ ! -e `which hdparm 2> /dev/null` ] ; then
 					echo "ERROR: hdparm not installed."
 				else
 					echo "Executing: hdparm -S $HD_IDLE_TIMEOUT $THISHD" >> $OUTPUT
 					hdparm -S $HD_IDLE_TIMEOUT $THISHD >> $OUTPUT 2>&1
 				fi
 			elif is_capable $THISHD SDPARM ; then
-				if [ ! -e `which sdparm` ] ; then
+				if [ ! -e `which sdparm 2> /dev/null` ] ; then
 					echo "ERROR: sdparm not installed."
 				else
 					HD_IDLE_TIMEOUT_DECISECONDS=$(($HD_IDLE_TIMEOUT_SECONDS*10))
@@ -1239,10 +1335,13 @@ fi
 if [ $CONTROL_HD_WRITECACHE -eq 1 ] ; then
 	# The writecache may only be enabled when data-loss sensitive
 	# features are active.
-	if [ "$ACTIVATE_WITH_POSSIBLE_DATA_LOSS" -eq 0 ] ; then
-		HD_WRITECACHE=0	
-	elif [ "$ACTIVATE" -eq 1 ] ; then
-		HD_WRITECACHE=$LM_HD_WRITECACHE
+
+	if [ "$ACTIVATE" -eq 1 ] ; then
+		if [ "$ACTIVATE_WITH_POSSIBLE_DATA_LOSS" -eq 0 ] ; then
+			HD_WRITECACHE=0
+		else
+			HD_WRITECACHE=$LM_HD_WRITECACHE
+		fi
 	else
 		if [ $ON_AC -eq 1 ] ; then
 			HD_WRITECACHE=$NOLM_AC_HD_WRITECACHE
@@ -1254,7 +1353,7 @@ if [ $CONTROL_HD_WRITECACHE -eq 1 ] ; then
 	for THISHD in $HD ; do
 		if is_capable $THISHD WRITECACHE ; then
 			if is_capable $THISHD HDPARM ; then
-				if [ ! -e `which hdparm` ] ; then
+				if [ ! -e `which hdparm 2> /dev/null` ] ; then
 					echo "ERROR: hdparm not installed."
 				else
 					echo "Executing: hdparm -W $HD_WRITECACHE $THISHD" >> $OUTPUT
