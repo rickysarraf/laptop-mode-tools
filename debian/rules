@@ -27,3 +27,9 @@ override_dh_installchangelogs:
 
 override_dh_installinit:
 	dh_installinit --name laptop-mode -- defaults 99
+
+override_dh_installmenu:
+	# This file was not installed in old debhelper code
+	# The menu file provided contains the wrong path (/usr/bin instead of /usr/sbin)
+	# Not sure whether it is really worth adding a dependency from gksu or PolicyKit.
+	echo "Do not install debian/menu"
