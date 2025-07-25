@@ -3,6 +3,7 @@ laptop-mode-tools (1.74-2) UNRELEASED; urgency=medium
   * Team upload.
   * lintian-overrides: remove due to outdated tag
   * Move package to Debian team on Salsa
+  * debhelper-compat=13
 
  -- Andreas Tille <tille@debian.org>  Fri, 25 Jul 2025 08:05:52 +0200
 
