@@ -3,16 +3,15 @@
 
 Summary: Tools for power savings based on battery/AC status
 Name: laptop-mode-tools
-Version: 1.59
+Version: 1.72
 Release: 1
 License: GPL
 Group: System Environment/Base
-URL: http://www.samwel.tk/laptop_mode
+URL: http://github.com/rickysarraf/laptop-mode-tools
 Vendor: Laptop Mode Tools Developers
 Distribution: RPM Based distributions
 Packager: Ritesh Raj Sarraf <rrs@researchut.com>
-
-Source: http://www.samwel.tk/laptop_mode/tools/downloads/laptop-mode-tools_%{version}.tar.gz
+Source: https://github.com/rickysarraf/laptop-mode-tools/releases/download/%{version}/laptop-mode-tools_%{version}.tar.gz
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
 BuildArch: noarch
@@ -61,7 +60,7 @@ fi
 %files
 %defattr(-, root, root, 0755)
 
-%doc COPYING Documentation/*.txt README
+%doc COPYING Documentation/*.txt README.md
 %docdir %{_mandir}
 %doc %{_mandir}/man8/laptop-mode.conf.8
 %doc %{_mandir}/man8/laptop_mode.8
@@ -70,31 +69,83 @@ fi
 %doc %{_mandir}/man8/lm-syslog-setup.8
 %config %{_sysconfdir}/acpi/actions/lm_*.sh
 %config %{_sysconfdir}/acpi/events/lm_*
-%config %{_sysconfdir}/udev/rules.d/99-laptop-mode.rules
 %config(noreplace) %{_sysconfdir}/laptop-mode/
 %config %{_initrddir}/laptop-mode
 /lib/udev/lmt-udev
+/lib/systemd/system/laptop-mode.service
+/lib/systemd/system/laptop-mode.timer
+/lib/systemd/system/lmt-poll.service
+/lib/udev/rules.d/99-laptop-mode.rules
 
 %{_sysconfdir}/apm/event.d/*
 %{_sysconfdir}/power/scripts.d/*
 %{_sysconfdir}/power/event.d/*
-%{_usr}/sbin/*
+#%{_usr}/sbin/*
+%{_sbindir}/*
 %{_usr}/share/laptop-mode-tools/modules/*
+%{_usr}/share/laptop-mode-tools/module-helpers/*
+%{_usr}/share/polkit-1/actions/org.linux.lmt.gui.policy
 %{_usr}/lib/pm-utils/sleep.d/*
+%{_usr}/lib/tmpfiles.d/laptop-mode.conf
 
 
 %dir %{_sysconfdir}/acpi/events
 %dir %{_sysconfdir}/acpi/actions
-%dir %{_usr}/sbin
 %dir %{_usr}/lib/pm-utils/sleep.d
+%dir %{_usr}/lib/tmpfiles.d
 %dir %{_usr}/share/laptop-mode-tools/modules
-%dir %{_usr}/share/laptop-mode-tools/module-helpers/*
+%dir %{_usr}/share/laptop-mode-tools/module-helpers
 %dir %{_sysconfdir}/apm/event.d
 %dir %{_sysconfdir}/power/scripts.d
 %dir %{_sysconfdir}/power/event.d
 
 
 %changelog
+* Thu Feb  1 2018 Ritesh Raj Sarraf <rrs@researchut.com> - 1.72-1
+- Updated to release 1.72
+
+* Thu Jan 12 2017 Ritesh Raj Sarraf <rrs@researchut.com> - 1.71-1
+- Updated to release 1.71
+
+* Sat Sep 24 2016 Ritesh Raj Sarraf <rrs@researchut.com> - 1.70-1
+- Updated to release 1.70
+
+* Sun Mar 27 2016 Ritesh Raj Sarraf <rrs@researchut.com> - 1.69.2-1
+- Updated to release 1.69.2
+
+* Tue Mar 15 2016 Ritesh Raj Sarraf <rrs@researchut.com> - 1.69.1-1
+- Updated to release 1.69.1
+
+* Mon Mar  7 2016 Ritesh Raj Sarraf <rrs@researchut.com> - 1.69-1
+- Updated to release 1.69
+
+* Sun Sep 27 2015 Ritesh Raj Sarraf <rrs@researchut.com> - 1.68.1-1
+- Updated to release 1.68.1
+
+* Thu Aug 27 2015 Ritesh Raj Sarraf <rrs@researchut.com> - 1.68-1
+- Updated to release 1.68.
+
+* Thu Jul  2 2015 Ritesh Raj Sarraf <rrs@researchut.com> - 1.67-1
+- Updated to release 1.67.
+
+* Fri Sep 26 2014 Ritesh Raj Sarraf <rrs@researchut.com> - 1.66-1
+- Updated to release 1.66.
+
+* Wed Jun 18 2014 Ritesh Raj Sarraf <rrs@researchut.com> - 1.65-1
+- Updated to release 1.65.
+
+* Sun Sep  1 2013 Ritesh Raj Sarraf <rrs@researchut.com> - 1.64-1
+- Updated to release 1.64.
+
+* Sat Mar 23 2013 Ritesh Raj Sarraf <rrs@researchut.com> - 1.63-1
+- Updated to release 1.63.
+
+* Tue Oct 30 2012 Ritesh Raj Sarraf <rrs@researchut.com> - 1.62-1
+- Updated to release 1.62.
+
+* Thu May 17 2012 Ritesh Raj Sarraf <rrs@researchut.com> - 1.61-1
+- Updated to release 1.61.
+
 * Fri Oct 14 2011 Ritesh Raj Sarraf <rrs@researchut.com> - 1.60-1
 - Updated to release 1.60.
 

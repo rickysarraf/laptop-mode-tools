@@ -1,3 +1,183 @@
+1.72 - Thu Feb  1 21:59:24 IST 2018
+    * Switch to PyQt5 and Python3
+    * Add btrfs to list of filesystems for which we can set commit interval
+    * Add pkexec invocation script
+    * Add desktop file to upstream repo and invoke script
+    * Update installer to includes gui wrappers
+    * Install new SVG pixmap
+    * Control all available cards in radeon-dpm
+    * Prefer to use the new runtime pm autosuspend_delay_ms interface
+    * tolerate broken device interfaces quietly
+    * runtime-pm: Make {black,white}lists work with non-USB devices
+    * send echo errors to verbose log
+    * Extend blacklist by device types of devtype
+
+1.71 - Thu Jan 12 13:30:50 IST 2017
+    * Fix incorrect import of os.putenv
+    * Merge pull request #74 from Coucouf/fix-os-putenv
+    * Fix documentation on where we read battery capacity from
+    * cpuhotplug: allow disabling specific cpus
+    * Merge pull request #78 from aartamonau/cpuhotplug
+    * runtime-pm: refactor listed_by_id()
+    * wireless-power: Use iw and fallback to iwconfig if it not available
+    * Prefer available AC supply information over battery state to determine ON_AC
+    * On startup, we want to force the full execution of LMT.
+    * Device hotplugs need a forced execution for LMT to apply the proper settings
+    * runtime-pm: Refactor list_by_type()
+    * kbd-backlight: New module to control keyboard backlight brightness
+    * Include Transmit power saving in wireless cards
+    * Don't run in a subshell
+    * Try harder to check battery charge
+    * New module: vgaswitcheroo
+    * Revive bluetooth module. Use rfkill primarily. Also don't unload (incomplete list of) kernel modules
+
+1.70 - Sat Sep 24 16:51:02 IST 2016
+    * Deal harder with broken battery states
+    * On machines with 2+ batteries, determine states from all batteries
+    * Limit status message logging frequency. Some machines tend to send
+      ACPI events too often. Thanks Maciej S. Szmigiero
+    * Try harder to determine power states. As reports have shown, the
+      power_supply subsystem has had incorrect state reporting on many machines,
+      for both, BAT and AC.
+    * Relax conditional events where Laptop Mode Tools should be executed. This
+      affected for use cases of Laptop being docked and undocked
+      Thanks Daniel Koch.
+    * CPU Hotplug settings extended
+    * Cleanup states for improved Laptop Mode Tools invocation
+      Thanks: Tomas Janousek
+    * Align Intel P State default to what the actual driver (intel_pstate.c) uses
+      Thanks: George Caswell and Matthew Gabeler-Lee
+    * Add support for AHCI Runtime PM in module intel-sata-powermgmt
+    * Many systemd and initscript fixes
+    * Relax default USB device list. This avoids the long standing issues with
+      USB devices (mice, keyboard) that mis-behaved during autosuspend
+
+1.69 - Mon Mar  7 17:44:42 IST 2016
+    * Wait for all forked modules to complete
+    * Add new module: cputhotplug
+    * CPU online/offine is reverse here
+    * Fix shell syntax
+    * Install policykit file
+    * Detach polling daemon from main process
+    * Do NOT touch speed if throttling is not set
+    * Restore to MAX speed when back to AC Power
+    * Fix manpage about DISABLE_ETHERNET_ON_BATTERY setting
+    * Update documentation about ENABLE_LAPTOP_MODE_ON_AC setting
+    * Change powersaving default for USB class devices
+    * Drop usbhid from default (black)list
+    * Add usb keyboard driver to the list default list
+    * Be consistent with passing args to LMT from different invokers
+    * Honor device plug/unplug events on a per device basis;
+      like how Chromium initially submitted this patch
+    * Also be consistent with option in the event parser
+    * Update links in README.md
+    * Update new github homepage location
+    * Add lmt-config-gui shell script
+
+1.68.1 - Sun Sep 27 14:00:13 IST 2015
+    * Update details about runtime-pm in manpage
+    * Revert "Drop out reload"
+    * Log error more descriptively
+    * Write to common stderr. Do not hardcode a specific one
+    * Call lmt-udev in lmt-poll. Don't call the laptop_mode binary directly.
+      Helps in a lot of housekeeping
+    * Direct stderr/stdout to journal
+    * Fix stdout descriptor
+    * Install the new .timer and poll service
+    * Use _sbindir for RPM
+
+1.68 - Thu Aug 27 22:36:43 IST 2015
+    * Fix all instances for BATTERY_LEVEL_POLLING
+    * Group kill the polling daemon so that its child process get the same signal
+    * Release the descriptor explicitly
+    * Add identifier about who's our parent
+    * Narrow down our power_supply subsystem event check condition
+    * Fine tune the .service file
+    * On my ultrabook, AC as reported as ACAD
+    * Enhance lmt-udev to better work with systemd
+    * Add a timer based polling for LMT. It is the equivalent of battery-polling-daemon,
+      using systemd
+    * Disable battery level polling by default, because most systems will have systemd running
+    * Add documentation reference in systemd files
+    * Update release-checklist
+
+1.67 - Thu Jul  2 17:05:07 IST 2015
+    * Relax minimum window size to accomodate low res screens
+    * Fix variable name to comply with our "constants" assuptions
+    * Get more aggressive in power saving for Intel HD Audio
+    * Account Device Mapper devices
+    * Add swsusp freeze support
+    * Switch battery-level-polling default to True
+    * Detect ethernet carrier, early and relibaly
+    * changes the boolean setting *_ACTIVATE_SATA_POWER to a customizable
+      *_SATA_POLICY, with backward-compatible defaults and documentation
+      Thanks Yuir D'Elia
+
+1.66 - Fri Sep 26 13:37:17 IST 2014
+    * Handle device names with whitespaces. Thanks: Zoltan Hidvegi
+    * Detach reliably closing all descriptors. Thanks: Matthew Gabeler-Lee
+    * Add new Radeon power saving module. Thanks: M. Ziebell
+    * Don't run LMT if it is disabled in config file. Thanks: bendlas@Github
+    * GUI Tool refactoring. Thanks to Juan.
+
+1.65 - Wed Jun 18 19:22:35 IST 2014
+    * fix grep error on missing $device/uevent
+    * ethernet: replace sysfs/enabled by 'ip link down'
+    * wireless-iwl-power: sysfs attr enbable -> enabled
+    * wireless-iwl-power: Add iwlwifi support
+    * Use Runtime Power Managemet Framework is more robust now. Deprecates module
+      usb-autosuspend
+    * Fix multiple hibernate issue
+    * When resuming, run LMT in force initialization mode
+    * Add module for Intel PState driver
+    * GUI: Implement suspend/hibernate interface
+
+1.64 - Sun Sep  1 13:15:02 IST 2013
+    * Don't touch USB Controller power settings. The individual devices, when plugged
+      in, while on battery, inherit the power settings from the USB controller
+    * start-stop-programs: add support for systemd. Thanks to Alexander Mezin
+    * Replace hardcoded path to udevadm with "which udevadm". Thanks to Alexander Mezin
+    * Honor .conf files only. Thanks to Sven Köhler
+    * Make '/usr/lib' path configurable. This is especially useful for systems that use
+      /usr/lib64, or /lib64 directly. Thanks to Nicolas Braud-Santoni
+    * Don't call killall with the -g argument. Thanks to Murray Campbell
+    * Fix RPM Spec file build errors
+
+1.63 - Sat Mar 23 15:01:31 IST 2013
+    * Kick the power savings back in, as soon as the stick is unplugged
+    * Release lock descriptors in start-stop-programs module. Thanks Renat Sabitov
+    * Add option to disable alarm level check. This is helpful if you have a
+      broken battery reporting incorrect states. Thanks Mike Roddewig
+    * Check for external helper application's presence. And if not available,
+      handle it. Thanks Alain Kalker
+    * Added PCIe ASPM module. Thanks Martin Wimpress
+    * Do not ship the board-specific/ folder in default installs
+
+1.62 - Tue Oct 30 16:45:46 IST 2012
+    * Add systemd support
+    * Be specific on what file systems we want to handle. Given the wide range of
+      file systems Linux has, we don't want to consider them all as not all of them
+      fall under the power saving scenarios.
+    * Factor out some common code
+    * Do not touch autonegotiation settings. Fiddling with auto-negotiation settings
+      can cause more problems and the standards expect them to be always on
+    * Trim mount point display
+    * Organize state/STATE tracking so that we get actual results.
+    * cleaner output when asking status. Thanks Jasmine Hassan
+    * Append to stdout/stderr to avoid truncating file logs
+    * Fix spec file for RPM syntax
+    
+1.61 - Thu May 17 17:44:26 IST 2012
+    * Handle devices with persistent device naming. This fixes the issues where
+      you don't have a disk referenced by a block name, the commit= value was
+      completely skipped
+    * Fix issue where hdparm skips SSDs for power management
+    * Add parallel execution for the modules. In theory this should speeden up the
+      execution. See git commit log comments for details
+    * Add support for non-deafult customized settings
+    * calculate design_capacity_warning on machines/arches where it is not readily
+      available
+
 1.60 - Fri Oct 14 13:08:09 IST 2011
     * Use proper device reference for iwconfig (Debian BTS: #639388)
     * Check for block device's existence. Thanks to Simon Que
@@ -789,12 +969,12 @@ Special thaks go to Jan Polacek, who contributed a very big chunk of work.
       (and an initial implementation). You can put links to init scripts (or
       any other scripts that take "start" and "stop" commands) in the
       following directories:
-          o /etc/laptop-mode/nolm-ac-start
-          o /etc/laptop-mode/nolm-ac-stop
-          o /etc/laptop-mode/lm-ac-start
-          o /etc/laptop-mode/lm-ac-stop
-          o /etc/laptop-mode/batt-start
-          o /etc/laptop-mode/batt-stop
+      o /etc/laptop-mode/nolm-ac-start
+      o /etc/laptop-mode/nolm-ac-stop
+      o /etc/laptop-mode/lm-ac-start
+      o /etc/laptop-mode/lm-ac-stop
+      o /etc/laptop-mode/batt-start
+      o /etc/laptop-mode/batt-stop
     * Added the ability to adjust X-windows DPMS timing, using
       CONTROL_DPMS_STANDBY. Thanks to Jan Polacek.
     * Fixes to useless output of hdparm when laptop mode tries to determine

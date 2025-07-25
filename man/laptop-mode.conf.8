@@ -44,6 +44,15 @@ file override those in the modular configuration files. To avoid confusion,
 it is advised to move the settings from the main configuration files to the
 modular configuration files when this situation is detected.
 
+.SS "\fI/etc/laptop-mode/conf.d/board-specific/\fP"
+.PP
+The board\-specific settings framework is for users and distributors who would like to ship
+their local customized settings on top of the default settings shipped upstream.
+
+Add local customized settings under this folder to override the system defaults.
+.PP
+
+
 .SS "\fI/etc/laptop-mode/laptop-mode.conf\fP"
 
 .PP
@@ -68,7 +77,7 @@ Set this to 1 if you would like to execute the entire laptop-mode program in deb
 
 .IP "\fBENABLE_AUTO_MODULES\fP" 10 
 Set this to 1 to enable all laptop mode tools modules that are termed safe to be enabled and are marked auto.
-With this option alone, you can enable all auto modules. Incase you need to fine-control the behavior of individual modules, you can modify them accordingly. Default is 1
+With this option alone, you can enable all auto modules. In case you need to fine-control the behavior of individual modules, you can modify them accordingly. Default is 1
 
 
 .IP "\fBENABLE_LAPTOP_MODE_ON_BATTERY\fP" 10 
@@ -76,7 +85,9 @@ With this option alone, you can enable all auto modules. Incase you need to fine
 These options determine whether laptop mode will be activated when the
 computer is on battery or on AC power, respectively. Note that if the
 system service laptop-mode is not started, then laptop mode will never
-be started, even if this option is enabled. 
+be started, even if this option is enabled.
+
+The ENABLE_LAPTOP_MODE_ON_AC setting is useful when you want to run on a headless machine, in low-power mode, for eg. a Jukebox.
  
 .IP "\fBENABLE_LAPTOP_MODE_WHEN_LID_CLOSED\fP" 10 
 When this option is enabled, laptop mode will be activated when the laptop's lid is 
@@ -97,6 +108,10 @@ only supported on ACPI.
 If this option is enabled, the data loss sensitive features of laptop mode are
 disabled when the battery reports its state as "critical". This option is only
 supported on ACPI.
+
+.IP "\fBDISABLE_BATTERY_ALARM_CHECK\fP" 10 
+If this option is enabled, the alarm values are ignored from the battery. This
+is helpful if you have a broken battery which is reporting false alarms.
 
 .IP "\fBHD\fP" 10 
 The hard drives which laptop mode should operate upon. If you have multiple
@@ -279,8 +294,17 @@ Specify the list of ethernet devices to control. Defaults to eth0
 
 .IP "\fBDISABLE_ETHERNET_ON_BATTERY\fP" 10 
 Set this to 1 if you want to completely disable your ethernet device when running on
-battery. Default is 0
+battery, and when no carrier is detected on the interface (e.g., no active cable is
+plugged in). Default is 0
 
+.SS "\fI/etc/laptop-mode/conf.d/cpuhotplug.conf\fP"
+
+The cpuhotplug module allows you to switch off the CPU cores when running on battery
+
+.IP "\fBCONTROL_CPU_HOTPLUG\fP" 10 
+When this option is enabled, Laptop Mode Tools can hotplug your CPU, thus switching
+it offline, and conserving some power.
+NOTE: This module is NOT enabled by default
 
 .SS "\fI/etc/laptop-mode/conf.d/cpufreq.conf\fP"
 
@@ -429,7 +453,45 @@ using a utility like "toshset", you should include the entire toshset
 command line as the command, and set the output file to "/dev/null".
 
 
+.SS "\fI/etc/laptop-mode/conf.d/kbd-backlight.conf\fP"
 
+The kbd-backlight module allows you to control the brightness of your LCD
+screen.
+
+.IP "\fBCONTROL_KBDLIGHT\fP" 10
+When this option is enabled, laptop mode will adjust your keyboard backlight
+brightness settings, if possible. You must configure the following settings
+for this to work.
+
+.IP "\fBBATT_KBDLIGHT_COMMAND\fP" 10
+.IP "\fBLM_AC_KBDLIGHT_COMMAND\fP" 10
+.IP "\fBNOLM_AC_KBDLIGHT_COMMAND\fP" 10
+.IP "\fBKBD_BRIGHTNESS_OUTPUT\fP" 10
+The \fBKBDLIGHT_COMMAND\fP settings specify commands that should be executed
+in order to set the brightness of your keyboard backlight.
+The \fBKBD_BRIGHTNESS_OUTPUT\fP setting specifies where the output of the 
+command will be written. For instance, if your keyboard's backlight brightness 
+is adjusted  by writing a numeric value 3 to a file called \fI/proc/brightness\fP, 
+you should set the command to "echo 3" and the output file to "/proc/brightness". 
+If your LCD's brightness is adjusted using a utility like "toshset", you should 
+include the entire toshset command line as the command, and set the output file 
+to "/dev/null".
+
+
+
+.IP "\fBCONTROL_VGASWITCHEROO\fP" 10
+When this option is enabled, laptop mode will use the vgaswitcheroo interface
+to disable the unused hybrid graphics card.
+For this module to work, you need to ensure you have debugfs enabled/mounted
+
+.IP "\fBBATT_ENABLE_VGASWITCHEROO\fP" 10
+.IP "\fBLM_AC_ENABLE_VGASWITCHEROO\fP" 10
+.IP "\fBNOLM_AC_ENABLE_VGASWITCHEROO\fP" 10
+.IP "\fBVGASWITCHEROO_FILE\fP" 10
+The above settings specify under what modes should vgaswitcheroo interface be
+used to enable/disable hybrid graphics.
+The \fBVGASWITCHEROO_FILE\fP setting specifies the vgaswitcheroo interface
+to talk to the Linux kernel for hybrid graphics power savings
 
 .SS "\fI/etc/laptop-mode/conf.d/auto-hibernate.conf\fP"
 
@@ -449,7 +511,7 @@ auto-hibernation is triggered. Normally, this is set to something like
 
 .IP "\fBAUTO_HIBERNATION_BATTERY_CHARGE_PERCENT\fP" 10
 The battery level threshold for auto-hibernation, as a percentage of total
-battery capacity.
+battery design capacity.
 
 .IP "\fBAUTO_HIBERNATION_ON_CRITICAL_BATTERY_LEVEL\fP" 10
 When this option is enabled, auto-hibernation will kick in when the battery
@@ -464,7 +526,7 @@ you to use the auto-hibernate module and the other battery level dependent
 features of laptop mode tools even when your battery does not send out frequent
 ACPI to indicate a change in level.
 
-.IP "\fBENABLE_BATTERY_LEVEL_POLLING\fP" 10
+.IP "\fBCONTROL_BATTERY_LEVEL_POLLING\fP" 10
 When this option is enabled, laptop mode tools will automatically poll the
 battery level every once in a while to see if the levels have changed, and to
 see if actions should be taken as a consequence.
@@ -528,6 +590,8 @@ power saving mode.
 If this option is enabled, laptop mode tools will automatically enable the
 AC97 power saving settings. The power saving settings are always enabled, not
 only on battery power.
+Note: On some machines it has been reported that the AC97 power savings triggers
+the annoying click sound during power state transitions
 
 
 .SS "\fI/etc/laptop-mode/conf.d/nmi-watchdog.conf\fP"
@@ -538,17 +602,58 @@ Enabling this module lowers down one hw-pmu counter.
 .IP "\fBCONTROL_NMI_WATCHDOG\fP" 10
 If this option is enabled, laptop mode tools will automatically disable the
 NMI Watchdog timer when on battery. This module is part of auto modules. Thus enabling
-auto modules setting will activate this module automatically
+auto modules setting will activate this module automatically.
+
+.SS "\fI/etc/laptop-mode/conf.d/pci-aspm.conf\fP"
+
+The pcie-aspm module allows you to enable the PCI Express (PCIe) Active State
+Power Management (ASPM).
+
+.IP "\fBCONTROL_PCI_ASPM\fP" 10
+If this option is enabled, laptop mode tools will enable PCI ASPM powersave
+mode when on battery. This module is part of auto modules. Thus enabling
+auto modules setting will activate this module automatically. PCIe ASPM may
+require that the pcie_aspm=force kernel option is enabled.
+
+.SS "\fI/etc/laptop-mode/conf.d/usb-autosuspend.conf\fP"
+
+This option has been superseded by the new runtime-pm.conf settings
 
 .SS "\fI/etc/laptop-mode/conf.d/runtime-pm.conf\fP"
 
 The runtime-pm module allows you to enable the Runtime Power Management
 framework for the Linux kernel.
-.IP "\fBCONTROL_RUNTIME_PM\fP" 10
-If this option is enabled, laptop mode tools will automatically enable the
-Kernel's Runtime Power Management settings. The power saving settings are always
-enabled, not only on battery power.
 
+.IP "\fBCONTROL_RUNTIME_AUTOSUSPEND\fP" 10
+If this option is enabled, laptop mode tools will automatically enable the
+USB autosuspend feature for all devices. The USB autosuspend feature will always
+be enabled, not only on battery power.
+
+.IP "\fBAUTOSUSPEND_RUNTIME_DEVID_BLACKLIST\fP" 10
+Here, you can specify the list of USB IDs that should not use autosuspend.
+Use lsusb to find out the IDs of your USB devices.
+Example: AUTOSUSPEND_RUNTIME_DEVID_BLACKLIST="046d:c025 0123:abcd"
+
+.IP "\fBAUTOSUSPEND_RUNTIME_DEVTYPE_BLACKLIST\fP" 10
+Here, you can specify the list of device driver that should not use autosuspend.
+The driver type is given by "DRIVER=..." in a device's uevent file
+Example: AUTOSUSPEND_RUNTIME_DEVTYPE_BLACKLIST="usbhid usb-storage usbmouse"
+
+.IP "\fBAUTOSUSPEND_USE_WHITELIST\fP" 10
+Set this to use opt-in/whitelist instead of opt-out/blacklist for deciding
+which devices should be autosuspended.
+AUTOSUSPEND_USE_WHITELIST=0 means AUTOSUSPEND_*_BLACKLIST will be used.
+AUTOSUSPEND_USE_WHITELIST=1 means AUTOSUSPEND_*_WHITELIST will be used.
+
+.IP "\fBAUTOSUSPEND_RUNTIME_DEVID_WHITELIST\fP" 10
+The list of Device IDs that should use autosuspend. Use system commands or
+look into sysfs to find out the IDs of your devices.
+Example: AUTOSUSPEND_DEVID_WHITELIST="046d:c025 0123:abcd"
+
+.IP "\fBAUTOSUSPEND_RUNTIME_DEVTYPE_WHITELIST\fP" 10
+The list of device driver types that should use autosuspend. The driver
+type is given by "DRIVER=..." in a device's uevent file.
+Example: AUTOSUSPEND_DEVTYPE_WHITELIST="usbhid usb-storage usbmouse"
 
 .SS "\fI/etc/laptop-mode/conf.d/intel-hda-powersave.conf\fP"
 
@@ -715,23 +820,8 @@ Set this to 0 to disable execution of custom commands during power state changes
 .IP "\fBLM_AC_EXEC_COMMAND_1=\fP" 10
 .IP "\fBNOLM_AC_EXEC_COMMAND_0=\fP" 10
 .IP "\fBNOLM_AC_EXEC_COMMAND_1=\fP" 10
-Here you can specify your custom command that will need to be executed. The numbers can grow upto 9. The command needs to be specified in double quotes
+Here you can specify your custom command that will need to be executed. The numbers can grow up to 9. The command needs to be specified in double quotes
 
-
-.SS "\fI/etc/laptop-mode/conf.d/usb-autosuspend.conf\fP"
-
-The usb-autosuspend module allows you to automatically enable the Linux
-kernel's USB autosuspend feature for all USB devices.
-
-.IP "\fBCONTROL_USB_AUTOSUSPEND\fP" 10
-If this option is enabled, laptop mode tools will automatically enable the
-USB autosuspend feature for all devices. The USB autosuspend feature will always
-be enabled, not only on battery power.
-
-.IP "\fBAUTOSUSPEND_USBID_BLACKLIST\fP" 10
-Here, you can specify the list of USB IDs that should not use autosuspend.
-Use lsusb to find out the IDs of your USB devices.
-Example: AUTOSUSPEND_USBID_BLACKLIST="046d:c025 0123:abcd"
 
 .SS "\fI/etc/laptop-mode/conf.d/eee-superhe.conf\fP"
 The eee-superhe module allows you to control the CPU frequency scalling on the
