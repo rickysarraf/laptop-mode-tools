@@ -2,10 +2,12 @@ Source: laptop-mode-tools
 Section: utils
 Priority: optional
 Maintainer: Ritesh Raj Sarraf <rrs@debian.org>
-Homepage: https://github.com/rickysarraf/laptop-mode-tools
 Uploaders: Bart Samwel <bart@samwel.tk>
 Build-Depends: debhelper (>= 11), dpkg (>= 1.16.1), pkgconf, systemd-dev
 Standards-Version: 3.9.8
+Vcs-Browser: https://salsa.debian.org/debian/laptop-mode-tools
+Vcs-Git: https://salsa.debian.org/debian/laptop-mode-tools.git
+Homepage: https://github.com/rickysarraf/laptop-mode-tools
 
 Package: laptop-mode-tools
 Architecture: all
