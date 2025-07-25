@@ -274,6 +274,42 @@ History
 
 1.08    04 Aug 2005     * Fixed typo in lm_battery.sh and lm-syslog-setup that
                           caused infinite recursion.
+                          
+1.09    09 Aug 2005	* Fixed typo that caused CPU frequency scaling to no
+			  longer work.
+			* Support for controlling CPU throttling, using the
+			  CONTROL_CPU_THROTTLING etc. options, similar to
+			  the support for cpu frequency scaling.
+			* When determining defaults for the commit and noatime
+			  mount options for a filesystem, symbolic device links
+			  and fstab entries using LABEL= are now supported:
+			  fstab is no longer used. Instead, we save the relevant
+			  mount options when laptop mode is enabled, and we
+			  restore them when it is disabled.
+			* Init script does not send output of laptop_mode to
+			  /dev/null anymore, so you can see the output when
+			  VERBOSE_OUTPUT is enabled.
+			* Split the state reported by laptop_mode into two:
+			  one is whether laptop mode processing is enabled at
+			  all, and the other is whether it is currently active.
+			* Support hd idle timeout settings in seconds instead
+			  of in hdparm units, using HD_IDLE_TIMEOUT_SECONDS
+			  instead of HD_IDLE_TIMEOUT. The old settings still
+			  work.
+			* Renamed ENABLE_LAPTOP_MODE_ALWAYS to
+			  ENABLE_LAPTOP_MODE_ON_AC, and added
+			  ENABLE_LAPTOP_MODE_ON_BATTERY. This allows you to
+			  completely disable laptop mode, by setting all
+			  ENABLE_ options to 0.
+			* NOLM_MAX_LOST_WORK_SECONDS is removed, and replaced
+			  by DEF_MAX_AGE. The setting didn't work as expected,
+			  and wasn't supposed to.			
+			  
+1.10    14 Aug 2005	* Verbose output was on by default in earlier config
+			  files.
+			* Absence of AC adapters was interpreted as battery mode.
+			* HD powermanagement default was incorrect for when
+			  laptop mode was not active.
 
 References
 ----------

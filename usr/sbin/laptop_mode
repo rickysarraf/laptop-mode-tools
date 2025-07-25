@@ -20,26 +20,27 @@
 
 #############################################################################
 
-VERSION=1.08
+VERSION=1.10
 
 if [ "$1" == "defaults" -o "$1" == "readconfig" ] ; then
 	# This special option is used from multiple scripts to set the config defaults
 	# and to read the configuration on top of those.
 	VERBOSE_OUTPUT=0
-	ENABLE_LAPTOP_MODE_ALWAYS=0
+	ENABLE_LAPTOP_MODE_ON_BATTERY=1
+	ENABLE_LAPTOP_MODE_ON_AC=0
 	ENABLE_LAPTOP_MODE_WHEN_LID_CLOSED=0
 	PARTITIONS=auto
 	LM_BATT_MAX_LOST_WORK_SECONDS=600
 	LM_AC_MAX_LOST_WORK_SECONDS=360
-	NOLM_MAX_LOST_WORK_SECONDS=30
+	DEF_MAX_AGE=30
 	LM_READAHEAD=3072
 	NOLM_READAHEAD=128
 	CONTROL_READAHEAD=1	
 	CONTROL_NOATIME=1
 	CONTROL_HD_IDLE_TIMEOUT=1
-	LM_AC_HD_IDLE_TIMEOUT=1
-	LM_BATT_HD_IDLE_TIMEOUT=1
-	NOLM_HD_IDLE_TIMEOUT=244
+	LM_AC_HD_IDLE_TIMEOUT=1    # 5 seconds
+	LM_BATT_HD_IDLE_TIMEOUT=1  # 5 seconds
+	NOLM_HD_IDLE_TIMEOUT=244   # 2 hours
 	DEF_UPDATE=5
 	DEF_XFS_AGE_BUFFER=15
 	DEF_XFS_SYNC_INTERVAL=30
@@ -49,7 +50,7 @@ if [ "$1" == "defaults" -o "$1" == "readconfig" ] ; then
 	CONTROL_MOUNT_OPTIONS=1
 	BATT_HD_POWERMGMT=1
 	LM_AC_HD_POWERMGMT=255
-	NOLM_AC_HD_POWERMGMT=1
+	NOLM_AC_HD_POWERMGMT=255
 	CONTROL_HD_POWERMGMT=1
 	CONTROL_HD_WRITECACHE=1
 	NOLM_AC_HD_WRITECACHE=1
@@ -72,6 +73,10 @@ if [ "$1" == "defaults" -o "$1" == "readconfig" ] ; then
 	BATT_SYSLOG_CONF=/etc/syslog-on-battery.conf
 	SYSLOG_CONF_SIGNAL_PROGRAM=syslogd
 	SYSLOG_CONF=/etc/syslog.conf
+	CONTROL_CPU_THROTTLING=0
+	BATT_CPU_THROTTLING=medium
+	LM_AC_CPU_THROTTLING=minimum
+	NOLM_AC_CPU_THROTTLING=minimum
 
 	# Source config.
 	if [ -r /etc/laptop-mode/laptop-mode.conf ] ; then
@@ -97,7 +102,7 @@ if [ "$1" == "defaults" -o "$1" == "readconfig" ] ; then
 		LM_AC_MAX_LOST_WORK_SECONDS="$MAX_AGE"
 	fi
 	if [ "$DEF_AGE" != "" ] ; then
-		NOLM_MAX_LOST_WORK_SECONDS="$DEF_AGE"
+		DEF_MAX_AGE="$DEF_AGE"
 	fi
 	if [ "$LAPTOP_MODE_ALWAYS_ON" != "" ] ; then
 		ENABLE_LAPTOP_MODE_ALWAYS="$LAPTOP_MODE_ALWAYS_ON"
@@ -186,7 +191,9 @@ if [ "$1" == "defaults" -o "$1" == "readconfig" ] ; then
 	if [ "$BATT_SYSLOG" != "" ] ; then
 		BATT_SYSLOG_CONF="$BATT_SYSLOG"
 	fi
-
+	if [ "$ENABLE_LAPTOP_MODE_ALWAYS" != "" ] ; then
+		ENABLE_LAPTOP_MODE_ON_AC="$ENABLE_LAPTOP_MODE_ALWAYS"
+	fi
 
 	# Postprocessing
 	if [ "$VERBOSE_OUTPUT" -ne 0 ] ; then
@@ -197,6 +204,42 @@ if [ "$1" == "defaults" -o "$1" == "readconfig" ] ; then
 
 	if [ "$PARTITIONS" == "" ] ; then
 		PARTITIONS="auto"
+	fi
+	
+	# Convert seconds to hdparm -S format
+	# Everything over 20 minutes is interpreted as 2 hours.
+	seconds_to_hdparm_S() {
+	  if [ "$1" -eq 0 ] ; then
+	  	# disable.
+	  	echo 0
+	 elif [ "$1" -gt 0 -a "$1" -lt 5 ] ; then
+	  	# 5 seconds minimum
+	  	echo 1 	
+	  elif [ "$1" -le $((240*5)) ] ; then
+	  	# Values between 1 and 240 signify increments of 5 seconds
+	  	echo $(($1 / 5))
+	  elif [ "$1" -lt $((30*60)) ] ; then
+	  	# Values between 20 and 30 minutes are rounded up to 30 minutes.
+	  	echo 241
+	  elif [ "$1" -lt $((12*30*60)) ] ; then
+	  	# Values between 30 minutes and 6 hours (exclusive) yield values between
+	  	# 241 and 251, in 30-minute increments.
+	  	echo $(( 240 + ($1 / (30*60)) ))
+	  else
+	  	# Larger values effectively indicate no timeout at all.
+	  	echo 0
+	  fi
+	}
+
+	# Convert configured idle timeouts to hdparm -S format.
+	if [ "$LM_AC_HD_IDLE_TIMEOUT_SECONDS" != "" ] ; then
+		LM_AC_HD_IDLE_TIMEOUT=$(seconds_to_hdparm_S $LM_AC_HD_IDLE_TIMEOUT_SECONDS)
+	fi
+	if [ "$LM_BATT_HD_IDLE_TIMEOUT_SECONDS" != "" ] ; then
+		LM_BATT_HD_IDLE_TIMEOUT=$(seconds_to_hdparm_S $LM_BATT_HD_IDLE_TIMEOUT_SECONDS)
+	fi
+	if [ "$NOLM_HD_IDLE_TIMEOUT_SECONDS" != "" ] ; then
+		NOLM_HD_IDLE_TIMEOUT=$(seconds_to_hdparm_S $NOLM_HD_IDLE_TIMEOUT_SECONDS)
 	fi
 
 elif [ "$1" == "status" ] ; then
@@ -279,7 +322,7 @@ fi
 
 # Remove an option (the first parameter) of the form option=<number> from
 # a mount options string (the rest of the parameters).
-parse_mount_opts () {
+remove_numeric_mount_option () {
 	OPT="$1"
 	shift
 	echo ",$*," | sed		\
@@ -291,7 +334,7 @@ parse_mount_opts () {
 
 # Remove an option (the first parameter) without any arguments from
 # a mount option string (the rest of the parameters).
-parse_nonumber_mount_opts () {
+remove_yesno_mount_option () {
 	OPT="$1"
 	shift
 	echo ",$*," | sed		\
@@ -302,79 +345,64 @@ parse_nonumber_mount_opts () {
 }
 
 # Find out the state of a yes/no option (e.g. "atime"/"noatime") in
-# fstab for a given filesystem, and use this state to replace the
-# value of the option in another mount options string. The device
-# is the first argument, the option name the second, and the default
-# value the third. The remainder is the mount options string.
+# a set of mount options, and use this state to replace the
+# value of the option in another mount options string.
 #
 # Example:
-# parse_yesno_opts_wfstab /dev/hda1 atime atime defaults,noatime
+# replace_yesno_mount_option atime atime defaults,user=1000,atime defaults,noatime
 #
-# If fstab contains, say, "rw" for this filesystem, then the result
-# will be "defaults,atime".
-parse_yesno_opts_wfstab () {
-	L_DEV="$1"
-	OPT="$2"
-	DEF_OPT="$3"
-	shift 3
-	L_OPTS="$*"
-	PARSEDOPTS1="$(parse_nonumber_mount_opts $OPT $L_OPTS)"
-	PARSEDOPTS1="$(parse_nonumber_mount_opts no$OPT $PARSEDOPTS1)"
-	# Watch for a default atime in fstab
-	FSTAB_OPTS="$(awk '$1 == "'$L_DEV'" { print $4 }' /etc/fstab)"
-	if echo "$FSTAB_OPTS" | grep "$OPT" > /dev/null ; then
-		# option specified in fstab: extract the value and use it
-		if echo "$FSTAB_OPTS" | grep "no$OPT" > /dev/null ; then
-			echo "$PARSEDOPTS1,no$OPT"
-		else
-			# no$OPT not found -- so we must have $OPT.
-			echo "$PARSEDOPTS1,$OPT"
-		fi
+# This yields "defaults,atime".
+replace_yesno_mount_option () {
+	OPT="$1"
+	DEF_OPT="$2"
+	REPLACEMENT_OPTS="$3"
+	OPTS="$4"
+	PARSEDOPTS="$(remove_yesno_mount_option $OPT $OPTS)"
+	PARSEDOPTS="$(remove_yesno_mount_option no$OPT $PARSEDOPTS)"
+
+	if echo ",$REPLACEMENT_OPTS," | grep ",no$OPT," > /dev/null ; then
+		echo "$PARSEDOPTS,no$OPT"
+	elif echo ",$REPLACEMENT_OPTS," | grep ",$OPT," > /dev/null ; then
+		echo "$PARSEDOPTS,$OPT"
 	else
-		# option not specified in fstab -- choose the default.
-		echo "$PARSEDOPTS1,$DEF_OPT"
+		echo "$PARSEDOPTS,$DEF_OPT"
 	fi
 }
 
 # Find out the state of a numbered option (e.g. "commit=NNN") in
-# fstab for a given filesystem, and use this state to replace the
-# value of the option in another mount options string. The device
-# is the first argument, and the option name the second. The
-# remainder is the mount options string in which the replacement
-# must be done.
+# a set of options, and use this state to replace the
+# value of the option in another mount options string. 
 #
 # Example:
-# parse_mount_opts_wfstab /dev/hda1 commit defaults,commit=7
+# replace_numeric_mount_option commit defaults,user=1000,commit=3 defaults,commit=7
 #
-# If fstab contains, say, "commit=3,rw" for this filesystem, then the
-# result will be "rw,commit=3".
-parse_mount_opts_wfstab () {
-	L_DEV="$1"
-	OPT="$2"
-	shift 2
-	L_OPTS="$*"
-	PARSEDOPTS1="$(parse_mount_opts $OPT $L_OPTS)"
-	# Watch for a default commit in fstab
-	FSTAB_OPTS="$(awk '$1 == "'$L_DEV'" { print $4 }' /etc/fstab)"
-	if echo "$FSTAB_OPTS" | grep "$OPT=" > /dev/null ; then
-		# option specified in fstab: extract the value, and use it
-		echo -n "$PARSEDOPTS1,$OPT="
-		echo ",$FSTAB_OPTS," | sed \
+# This example yields "defaults,commit=3".
+replace_numeric_mount_option () {
+	OPT="$1"
+	DEF_OPT="$2"
+	REPLACEMENT_OPTS="$3"
+	OPTS="$4"	
+	PARSEDOPTS="$(remove_numeric_mount_option $OPT $OPTS)"
+	
+	if echo ",$REPLACEMENT_OPTS," | grep ",$OPT=[0123456789]+," > /dev/null ; then
+		echo -n "$PARSEDOPTS,$OPT="
+		echo ",$REPLACEMENT_OPTS," | sed \
 		 -e 's/.*,'"$OPT"'=//'	\
 		 -e 's/,.*//'
 	else
-		# option not specified in fstab: set it to 0
-		echo "$PARSEDOPTS1,$OPT=0"
+		# Option not present in REPLACEMENT_OPTS: use the default.
+		echo "$PARSEDOPTS,$DEF_OPT"
 	fi
 }
 
 deduce_fstype () {
 	MP="$1"
-	# My root filesystem unfortunately has
-	# type "unknown" in /etc/mtab. If we encounter
-	# "unknown", we try to get the type from fstab.
+	# My root filesystem unfortunately has type "unknown" in
+	# /etc/mtab. If we encounter "unknown", we try to get the
+	# type from fstab. This still might be wrong, in which
+	# case the code further down will issue a big warning.
 	cat /etc/fstab |
-	grep -v '^#' |
+	sed 's/[[:space:]]*#.*$//' |
 	while read FSTAB_DEV FSTAB_MP FSTAB_FST FSTAB_OPTS FSTAB_DUMP FSTAB_DUMP ; do
 		if [ "$FSTAB_MP" = "$MP" ]; then
 			echo $FSTAB_FST
@@ -388,6 +416,17 @@ if [ $CONTROL_NOATIME -eq 1 ] ; then
 fi
 
 ACTION="$1"
+INIT=0   # Display info in init script format?
+if [ "$2" == "init" ] ; then
+	INIT=1
+fi
+
+# Used to display laptop mode state later on. This is the enabled/disabled state for
+# laptop mode processing, it tells us nothing about whether laptop mode is actually _active_.
+STATE=enabled
+if [ "$ENABLE_LAPTOP_MODE_ON_BATTERY" -eq 0 -a "$ENABLE_LAPTOP_MODE_ON_AC" -eq 0 -a "$ENABLE_LAPTOP_MODE_WHEN_LID_CLOSED" -eq 0 ] ; then
+	STATE=disabled
+fi
 
 # Determine the power state.
 ON_AC=1
@@ -404,6 +443,9 @@ if [ -d /proc/acpi/ac_adapter ] ; then
 			fi
 		fi
 	done
+	if [ "$ADAPTERS_FOUND" -eq 0 ] ; then
+		ON_AC=1
+	fi
 elif [ -f /proc/apm ] ; then
 	read D1 D2 D3 APM_AC_STATE D0 </proc/apm
 	if [ "$APM_AC_STATE" = "0x00" ] ; then
@@ -427,15 +469,22 @@ fi
 
 
 if [ "$ACTION" == "auto" ] ; then
-	if [ $ENABLE_LAPTOP_MODE_ALWAYS -ne 0 ] ; then
-		echo "Setting action to \"start\" because ENABLE_LAPTOP_MODE_ALWAYS is set." > $OUTPUT
-		ACTION=start
-	elif [ $ON_AC -eq 1 ] ; then
-		echo "Setting action to \"stop\" because we are running on AC power." > $OUTPUT
-		ACTION=stop
+	if [ "$ON_AC" -eq 1 ] ; then
+		if [ "$ENABLE_LAPTOP_MODE_ON_AC" -ne 0 ] ; then
+			echo "On AC power: Setting action to \"start\" because ENABLE_LAPTOP_MODE_ON_AC is set." > $OUTPUT
+			ACTION=start
+		else
+			echo "On AC power: Setting action to \"stop\" because ENABLE_LAPTOP_MODE_ON_AC is not set." > $OUTPUT
+			ACTION=stop
+		fi
 	else
-		echo "Setting action to \"start\" because we are not on AC power." > $OUTPUT
-		ACTION=start
+		if [ "$ENABLE_LAPTOP_MODE_ON_BATTERY" -ne 0 ] ; then
+			echo "On battery power: Setting action to \"start\" because ENABLE_LAPTOP_MODE_ON_BATTERY is set." > $OUTPUT
+			ACTION=start
+		else
+			echo "On battery power: Setting action to \"stop\" because ENABLE_LAPTOP_MODE_ON_BATTERY is not set." > $OUTPUT
+			ACTION=stop
+		fi
 	fi
 
 	if [ "$ENABLE_LAPTOP_MODE_WHEN_LID_CLOSED" -ne 0 ] ; then
@@ -452,23 +501,93 @@ fi
 
 # If the init script has not been run or has been run with the "stop"
 # argument, then we should never start laptop mode.
-if [ "$ACTION" = start -a ! -f /var/run/laptop-mode-enabled ] ; then
-	echo "Not starting laptop mode because /var/run/laptop-mode-enabled is missing."
+if [ ! -f /var/run/laptop-mode-enabled ] ; then
+	echo "Laptop mode disabled because /var/run/laptop-mode-enabled is missing." > $OUTPUT
 	ACTION=stop
+	STATE=disabled
 fi
 
 if [ "$ACTION" = start -a -f /etc/default/laptop-mode ] ; then
 	. /etc/default/laptop-mode
 	if ! ( echo "$ENABLE_LAPTOP_MODE" |grep y ) ; then
-		echo "Not starting laptop mode because it is disabled in /etc/default/laptop-mode."
+		echo "Not starting laptop mode because it is disabled in /etc/default/laptop-mode." > $OUTPUT
 		ACTION=stop
+		STATE=disabled
 	fi
 fi
 
-if [ "$2" == "force" ] ; then
-	DO_FORCE=1
+if [ "$INIT" -eq 0 ] ; then
+	echo -n "Laptop mode "
+fi
+
+
+# Adjust CPU speed first -- that way, response to a switch to AC power will be faster,
+# while switching to battery will take place while we're taking less power on the whole.
+
+if [ $CONTROL_CPU_MAXFREQ -eq 1 ] ; then
+	if [ $ON_AC -eq 1 ] ; then
+		if [ "$ACTION" = "start" ] ; then
+			CPU_MAXFREQ="$LM_AC_CPU_MAXFREQ"
+		else
+			CPU_MAXFREQ="$NOLM_AC_CPU_MAXFREQ"
+		fi
+	else
+		CPU_MAXFREQ="$BATT_CPU_MAXFREQ"
+	fi
+	for THISCPU in /sys/devices/system/cpu/* ; do
+		if [ -e $THISCPU/cpufreq/cpuinfo_min_freq ]; then
+			THIS_CPU_MAXFREQ="$CPU_MAXFREQ"
+			if [ "$CPU_MAXFREQ" = "slowest" ]; then
+				THIS_CPU_MAXFREQ=`cat $THISCPU/cpufreq/cpuinfo_min_freq`
+			fi
+			if [ "$CPU_MAXFREQ" = "fastest" ] ; then
+				THIS_CPU_MAXFREQ=`cat $THISCPU/cpufreq/cpuinfo_max_freq`
+			fi
+			echo "Setting CPU maximum frequency for cpu $THISCPU to $THIS_CPU_MAXFREQ." > $OUTPUT
+			echo $THIS_CPU_MAXFREQ > $THISCPU/cpufreq/scaling_max_freq
+		fi
+	done
+fi
+
+
+if [ $CONTROL_CPU_THROTTLING -eq 1 ] ; then
+	if [ $ON_AC -eq 1 ] ; then
+		if [ "$ACTION" = "start" ] ; then
+			CPU_THROTTLING="$LM_AC_CPU_THROTTLING"
+		else
+			CPU_THROTTLING="$NOLM_AC_CPU_THROTTLING"
+		fi
+	else
+		CPU_THROTTLING="$BATT_CPU_THROTTLING"
+	fi
+	for THISCPU in /proc/acpi/processor/* ; do
+		if [ -e $THISCPU/throttling ]; then
+			NUM_LEVELS=`cat $THISCPU/throttling | grep "T[0123456789]*\:" | wc -l`
+			if [ "$CPU_THROTTLING" = "minimum" ]; then
+				THIS_CPU_THROTTLING=0
+			elif [ "$CPU_THROTTLING" = "maximum" ] ; then				
+				THIS_CPU_THROTTLING=$(($NUM_LEVELS - 1))
+			elif [ "$CPU_THROTTLING" = "medium" ] ; then
+				# Divide but round up: that way, "medium" on a two-level system will
+				# lead to full throttling -- which is 50% on my system, quite reasonable.
+				THIS_CPU_THROTTLING=$(( ($NUM_LEVELS / 2 ) ))
+			else
+				THIS_CPU_THROTTLING="$CPU_THROTTLING"
+			fi
+			echo "Setting throttling level for cpu $THISCPU to $THIS_CPU_THROTTLING." > $OUTPUT
+			echo $THIS_CPU_THROTTLING > $THISCPU/throttling
+		fi
+	done
+fi
+
+
+WAS_ACTIVE=0
+echo Testing for previous activity. > $OUTPUT
+if [ -f /var/run/laptop-mode-active ] ; then
+	echo Laptop mode was already active. Still adjusting options, because AC power state may influence settings.  > $OUTPUT
+	WAS_ACTIVE=1
 else
-	DO_FORCE=0
+	echo Laptop mode was not active. > $OUTPUT
 fi
 
 
@@ -480,9 +599,11 @@ case "$ACTION" in
 			MAX_LOST_WORK_SECONDS=$LM_AC_MAX_LOST_WORK_SECONDS
 		fi
 
+		touch /var/run/laptop-mode-active
+		
 		AGE=$((100*$MAX_LOST_WORK_SECONDS))
 		XFS_AGE=$(($XFS_HZ*$MAX_LOST_WORK_SECONDS))
-		echo -n "Starting laptop_mode"
+		echo -n "$STATE, active"
 
 		if [ -d /proc/sys/vm/pagebuf ] ; then
 			# (For 2.4 and early 2.6.)
@@ -493,7 +614,8 @@ case "$ACTION" in
 			echo $XFS_AGE > /proc/sys/fs/xfs/lm_sync_interval
 		elif [ -f /proc/sys/fs/xfs/lm_age_buffer ] ; then
 			# (A couple of early 2.6 laptop mode patches had these.)
-			# The same goes for these.
+			# This only needs to be set, not reset -- it is only used when
+			# laptop mode is enabled.
 			echo "Adjusting XFS kernel parameters for early patched 2.6 kernels." > $OUTPUT
 			echo $XFS_AGE > /proc/sys/fs/xfs/lm_age_buffer
 			echo $XFS_AGE > /proc/sys/fs/xfs/lm_sync_interval
@@ -548,24 +670,35 @@ case "$ACTION" in
 				if ( echo " $PARTITIONS " | grep " auto " > /dev/null ) ; then
 					echo "Checking $DEV against HD because PARTITIONS contains \"auto\"." > $OUTPUT
 					for THISHD in $HD ; do
+						echo "   Considering $THISHD." > $OUTPUT
 						if ( echo " $DEV" | grep "$THISHD" > /dev/null ) ; then
 							DO=1
-							echo "$DEV contains $THISHD, which is in HD, so we will remount it." > $OUTPUT
+							echo "   $DEV contains $THISHD, which is in HD, so we will remount it." > $OUTPUT
 						fi
 					done
 				fi
 				if [ "$DO" -ne 0 ] ; then
 					echo "Original options: $OPTS" > $OUTPUT
+					if [ "$WAS_ACTIVE" -eq 0 ] ; then
+						# Coming from inactive state: save last known mount options for the device.
+						echo Updating /var/run/laptop-mode-nolm-mountopts.  > $OUTPUT
+						sed -i "s|^$DEV .*$||" /var/run/laptop-mode-nolm-mountopts
+						echo $DEV $OPTS >> /var/run/laptop-mode-nolm-mountopts
+					else
+						echo Not updating /var/run/laptop-mode-nolm-mountopts because laptop mode was already active. > $OUTPUT
+					fi
 					if [ "$FST" = 'unknown' ]; then
 						echo "Deducing fstype for $MP." > $OUTPUT
 						FST=$(deduce_fstype $MP)
 						echo "Deduced fstype for $MP as $FST." > $OUTPUT
 					fi
 					# Strip stuff like ext3,ext2 into just ext3.
+					echo Reducing file system type.  > $OUTPUT
 					FST=`echo $FST | sed s/,.*//`
 					case "$FST" in
 						"ext3"|"reiserfs")
-							PARSEDOPTS="$(parse_mount_opts commit "$OPTS")"
+							echo Removing commit mount option from original options.  > $OUTPUT
+							PARSEDOPTS="$(remove_numeric_mount_option commit "$OPTS")"
 							echo "Executing: mount $DEV -t $FST $MP -o remount,$PARSEDOPTS,commit=$MAX_LOST_WORK_SECONDS$NOATIME_OPT" > $OUTPUT
 							if (! mount $DEV -t $FST $MP -o remount,$PARSEDOPTS,commit=$MAX_LOST_WORK_SECONDS$NOATIME_OPT) ; then
 								if [ "$FST" == "ext3" -a "$MP" == "/" ] ; then
@@ -591,9 +724,10 @@ case "$ACTION" in
 		;;
 	stop)
 		U_AGE=$((100*$DEF_UPDATE))
-		B_AGE=$((100*$NOLM_MAX_LOST_WORK_SECONDS))
-		echo -n "Stopping laptop_mode"
+		B_AGE=$((100*$DEF_MAX_AGE))
+		echo -n "$STATE, not active"
 		echo 0 > /proc/sys/vm/laptop_mode
+		[ ! -f /var/run/laptop-mode-active ] || rm /var/run/laptop-mode-active		
 		if [ -f /proc/sys/fs/xfs/age_buffer -a ! -f /proc/sys/fs/xfs/lm_age_buffer ] ; then
 			# These need to be restored, if there are no lm_*.
 			echo "Restoring default XFS settings (pre-centisecs version)." > $OUTPUT
@@ -638,9 +772,10 @@ case "$ACTION" in
 				if ( echo " $PARTITIONS " | grep " auto " > /dev/null ) ; then
 					echo "Checking $DEV against HD because PARTITIONS contains \"auto\"." > $OUTPUT
 					for THISHD in $HD ; do
+						echo "   Considering $THISHD." > $OUTPUT
 						if ( echo " $DEV" | grep "$THISHD" > /dev/null ) ; then
 							DO=1
-							echo "$DEV contains $THISHD, which is in HD, so we will remount it." > $OUTPUT
+							echo "   $DEV contains $THISHD, which is in HD, so we will remount it." > $OUTPUT
 						fi
 					done
 				fi
@@ -652,19 +787,34 @@ case "$ACTION" in
 						FST=$(deduce_fstype $MP)
 						echo "Deduced fstype for $MP as $FST." > $OUTPUT
 					fi
+					
 					# Strip stuff like ext3,ext2 into just ext3.
+					echo Reducing file system type.  > $OUTPUT
 					FST=`echo $FST | sed s/,.*//`
-					case "$FST" in
-						"ext3"|"reiserfs")
-							PARSEDOPTS="$(parse_mount_opts_wfstab $DEV commit $OPTS)"
-							PARSEDOPTS="$(parse_yesno_opts_wfstab $DEV atime atime $PARSEDOPTS)"
-							mount $DEV -t $FST $MP -o remount,$PARSEDOPTS
-							;;
-						"xfs")
-							PARSEDOPTS="$(parse_yesno_opts_wfstab $DEV atime atime $OPTS)"
-							mount $DEV -t $FST $MP -o remount,$PARSEDOPTS
-							;;
-					esac
+					
+					# Retrieve original non-laptop mode mount options and restore them.
+					# If the file that stores them doesn't exist, then laptop mode
+					# has never been started.
+					if [ "$WAS_ACTIVE" -ne 0 -a -f /var/run/laptop-mode-nolm-mountopts ] ; then						
+						SAVED_OPTS=`grep "^$DEV " /var/run/laptop-mode-nolm-mountopts`
+					
+						case "$FST" in
+							"ext3"|"reiserfs")								
+								PARSEDOPTS="$(replace_numeric_mount_option commit commit=0 $SAVED_OPTS $OPTS)"
+								PARSEDOPTS="$(replace_yesno_mount_option atime atime $SAVED_OPTS $PARSEDOPTS)"
+								echo Executing: mount $DEV -t $FST $MP -o remount,$PARSEDOPTS > $OUTPUT
+								mount $DEV -t $FST $MP -o remount,$PARSEDOPTS
+								;;
+							"xfs")
+								PARSEDOPTS="$(replace_yesno_mount_option atime atime $SAVED_OPTS $OPTS)"
+								echo Executing: mount $DEV -t $FST $MP -o remount,$PARSEDOPTS > $OUTPUT
+								mount $DEV -t $FST $MP -o remount,$PARSEDOPTS
+								;;
+						esac
+					else
+						echo "No saved mount options, so apparently we never remounted this filesystem during this session." > $OUTPUT
+						echo "Not remounting." > $OUTPUT
+					fi
 					if [ -b $DEV -a "$CONTROL_READAHEAD" -ne 0 ] ; then
 						echo "Executing: blockdev --setra $(($NOLM_READAHEAD * 2)) $DEV" > $OUTPUT
 						blockdev --setra $(($NOLM_READAHEAD * 2)) $DEV > /dev/null 2>&1
@@ -680,34 +830,6 @@ case "$ACTION" in
 		;;
 
 esac
-
-# Adjust CPU speed
-
-if [ $CONTROL_CPU_MAXFREQ -eq 1 ] ; then
-	if [ $ON_AC -eq 1 ] ; then
-		if [ "$ACTION" = "start"] ; then
-			CPU_MAXFREQ="$LM_AC_CPU_MAXFREQ"
-		else
-			CPU_MAXFREQ="$NOLM_AC_CPU_MAXFREQ"
-		fi
-	else
-		CPU_MAXFREQ="$BATT_CPU_MAXFREQ"
-	fi
-	for THISCPU in /sys/devices/system/cpu/* ; do
-		if [ -e $THISCPU/cpufreq/cpuinfo_min_freq ]; then
-			THIS_CPU_MAXFREQ="$CPU_MAXFREQ"
-			if [ "$CPU_MAXFREQ" = 'slowest' ]; then
-				THIS_CPU_MAXFREQ=`cat $THISCPU/cpufreq/cpuinfo_min_freq`
-			fi
-			if [ "$CPU_MAXFREQ" = "fastest" ] ; then
-				THIS_CPU_MAXFREQ=`cat $THISCPU/cpufreq/cpuinfo_max_freq`
-			fi
-			echo "Setting CPU maximum frequency for cpu $THISCPU to $THIS_CPU_MAXFREQ." > $OUTPUT
-			echo $THIS_CPU_MAXFREQ > $THISCPU/cpufreq/scaling_max_freq
-		fi
-	done
-fi
-
 
 # Adjust hard drive powermanagement
 
@@ -796,6 +918,7 @@ if [ $CONTROL_SYSLOG_CONF -eq 1 ] ; then
 		killall -q -HUP $SYSLOG_CONF_SIGNAL_PROGRAM
 	fi
 fi
+
 exit 0
 
 # This fi closes the if for "readconfig". If I would have indented this one

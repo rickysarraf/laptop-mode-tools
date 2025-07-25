@@ -30,10 +30,12 @@ The following settings are available in laptop-mode.conf:
 Set this to 1 if you want to see a lot of output when you start/stop laptop mode, and to 0 if you
 don't want this. Useful for debugging purposes.
 
-.IP "	  \fBENABLE_LAPTOP_MODE_ALWAYS\fP         " 10 
-When this option is enabled, laptop mode will be activated always instead of only when the 
-system is working on batteries. Note that if the system service laptop-mode is not started,
-then laptop mode will never be started, even if this option is enabled. 
+.IP "	  \fBENABLE_LAPTOP_MODE_ON_BATTERY\fP         " 10 
+.IP "	  \fBENABLE_LAPTOP_MODE_ON_AC\fP         " 10 
+These options determine whether laptop mode will be activated when the
+computer is on battery or on AC power, respectively. Note that if the
+system service laptop-mode is not started, then laptop mode will never
+be started, even if this option is enabled. 
  
  .IP "	  \fBENABLE_LAPTOP_MODE_WHEN_LID_CLOSED\fP         " 10 
 When this option is enabled, laptop mode will be activated when the laptop's lid is 
@@ -63,10 +65,11 @@ in the HD option.
  
 .IP "	  \fBLM_BATT_MAX_LOST_WORK_SECONDS\fP         " 10 
 .IP "	  \fBLM_AC_MAX_LOST_WORK_SECONDS\fP         " 10 
-.IP "	  \fBNOLM_MAX_LOST_WORK_SECONDS\fP         " 10 
 The maximum number of seconds worth of data that you can lose when power runs out or when the
 computer crashes. This is the maximum number of seconds that laptop mode will keep modified data
-in memory without being written to disk.
+in memory without being written to disk. (Note that the NOLM value is missing: modifying
+this value when laptop mode is disabled is extremely useless, as it won't save you any power, and
+will only lose you work.)
  
 .IP "	  \fBCONTROL_READAHEAD\fP         " 10 
 When this option is enabled, laptop mode tools controls the readahead on the filesystems
@@ -90,12 +93,12 @@ on access times (e.g., mutt), then you should disable this option.
 When this option is enabled, laptop mode tools adjusts your hard drives' idle timeouts, i.e.,
 the time of inactivity before they spin down.
 
-.IP "	  \fBLM_AC_HD_IDLE_TIMEOUT\fP 	" 10 
-.IP "	  \fBLM_BATT_HD_IDLE_TIMEOUT\fP 	" 10 
-.IP "	  \fBNOLM_HD_IDLE_TIMEOUT\fP         " 10 
-These settings control the idle timeout for your hard drives.
-The legal values for these options can be found in the hdparm(8) manual page, 
-in the documentation of the \fB-S\fP option. 
+.IP "	  \fBLM_AC_HD_IDLE_TIMEOUT_SECONDS\fP 	" 10 
+.IP "	  \fBLM_BATT_HD_IDLE_TIMEOUT_SECONDS\fP 	" 10 
+.IP "	  \fBNOLM_HD_IDLE_TIMEOUT_SECONDS\fP         " 10 
+These settings control the idle timeout for your hard drives. The values are specified in seconds.
+Values up to 20 minutes can be represented accurately by the hardware, anything above that is
+rounded down to half-hour precision. Use the value 0 to disable idle timeout.
 
 .IP "	  \fBCONTROL_HD_POWERMGMT\fP         " 10 
 When this option is enabled, laptop mode tools adjusts your hard drives' power management settings.
@@ -132,6 +135,19 @@ This option is currently only supported on 2.6 kernels.
 These options specify the maximum frequency for the CPU in the various power states.
 You can change it to any value listed in /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_frequencies. In
 addition, you can use "fastest" and "slowest".
+
+.IP "	  \fBCONTROL_CPU_THROTTLING\fP         " 10 
+When this option is enabled, laptop mode tools controls your CPU's throttling level.
+It is only useful if your CPU doesn't support frequency scaling.
+This option is only supported on some ACPI hardware.
+ 
+.IP "	  \fBBATT_CPU_THROTTLING\fP         " 10
+.IP "     \fBLM_AC_CPU_THROTTLING\fP   " 10
+.IP "     \fBNOLM_AC_CPU_THROTTLING\fP" 10
+These options specify the throttling level for the CPU in the various power states.
+You can change it to any level listed in /proc/acpi/processor/CPU0/throttling (use only
+the number!). In addition, you can use "maximum" (which is the slowest option), "minimum"
+(full speed) and "medium" (about halfway).
 
  .IP "	  \fBCONTROL_SYSLOG_CONF\fP         " 10 
 When this option is enabled, laptop mode tools controls /etc/syslog.conf as a symlink. It will
@@ -176,6 +192,7 @@ percent of memory contains modified data.
 .IP "	  \fBDEF_XFS_AGE_BUFFER\fP 	" 10 
 .IP "	  \fBDEF_XFS_SYNC_INTERVAL\fP 	" 10 
 .IP "	  \fBDEF_XFS_BUFD_INTERVAL\fP         " 10 
+.IP "	  \fBDEF_MAX_AGE\fP         " 10 
 These options contain the default (non-laptop-mode) values for some kernel options that are modified
 when laptop mode is active. You do not normally need to change these, they represent the normal kernel
 defaults. 
