@@ -12,6 +12,11 @@ often get mails in which people tell me that they want to go up to one hour
 or more without disk activity. This is nice for noise reduction purposes,
 but not for saving power.
 
+**** FOSDEM 2006 presentation ****
+
+I did a talk on power saving, Laptop Mode and the Laptop Mode Tools at
+FOSDEM 2006. A pdf version of the presentation can be downloaded here.
+
 **** Spinning Down May Kill Hard Drives ****
 
 Desktop hard drives are usually rated for only 40,000-50,000 spinups, and
@@ -88,6 +93,20 @@ package. It contains a setting using which you can enable or disable laptop
 mode entirely.
 
 ***** 4. Configuration Questions / Issues *****
+
+**** Can I force laptop mode on/off? ****
+
+Yes, kind of. If you want to manually control laptop mode, you need to set
+all ENABLE_LAPTOP_MODE_* to 1, and then control laptop mode by manually
+calling the /etc/init.d/laptop-mode script with the "start" and "stop"
+arguments.
+
+Note that the /usr/sbin/laptop_mode command does not support the "start" and
+"stop" commands anymore. These commands interfere with the low-battery
+detection code, and they default to "auto" for that reason. This design flaw
+will be corrected by the 2.x major release, which will feature a profile-
+based configuration system that will allow manual profile switching without
+interfering with the low-battery detection code.
 
 **** I have two hard drives, can I configure Laptop Mode to affect only one
 of them? ****

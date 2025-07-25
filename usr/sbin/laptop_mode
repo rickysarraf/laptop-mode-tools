@@ -29,7 +29,7 @@
 
 # The laptop mode tools version number. Extracted by the installer makefile
 # as well, so don't change the format!
-LMTVERSION=1.30
+LMTVERSION=1.31
 
 # This script is loaded from multiple scripts to set the config defaults
 # and to read the configuration on top of those. Only when the command is
@@ -38,7 +38,7 @@ VERBOSE_OUTPUT=0
 ENABLE_LAPTOP_MODE_ON_BATTERY=1
 ENABLE_LAPTOP_MODE_ON_AC=0
 ENABLE_LAPTOP_MODE_WHEN_LID_CLOSED=0
-PARTITIONS=auto
+PARTITIONS="auto /dev/mapper/*"
 LM_BATT_MAX_LOST_WORK_SECONDS=600
 LM_AC_MAX_LOST_WORK_SECONDS=360
 DEF_MAX_AGE=30
@@ -110,6 +110,7 @@ AUTO_HIBERNATION_BATTERY_CHARGE_MAH=0
 AUTO_HIBERNATION_BATTERY_CHARGE_MWH=0
 MINIMUM_BATTERY_CHARGE_MAH=0
 MINIMUM_BATTERY_CHARGE_MWH=0
+ASSUME_SCSI_IS_SATA=1
 
 # No default on these ones -- we need to detect if they have been set, for
 # backward compatibility with MINIMUM_BATTERY_MINUTES etc.
@@ -267,7 +268,7 @@ else
 fi
 
 if [ "$PARTITIONS" == "" ] ; then
-	PARTITIONS="auto"
+	PARTITIONS="auto /dev/mapper/*"
 fi
 
 # Convert seconds to hdparm -S format
@@ -800,7 +801,7 @@ fi
 #   $1 = file containing the list of values
 #
 get_medium_value() {
-	cat "$1" | awk '{split($0,a);n=asort(a);print a[int((n+1)/2)]}'
+	cat "$1" | sed 's/ /\n/g' | sort -n | awk -v RS="" '{n=split($0,a); print a[int((n+1)/2)]}'
 }
 
 # Set kernel setting, showing an error if this fails.
@@ -1146,7 +1147,7 @@ fi
 # the kernel output about unsupported commands.
 #
 # $1 = drive name
-# $2 = action (SDPARM/HDPARM/IDLE_TIMEOUT/POWERMGMT/WRITECACHE)
+# $2 = capability (SDPARM/HDPARM or IDLE_TIMEOUT/POWERMGMT/WRITECACHE)
 is_capable() {
 	local dev=${1#/dev/}
 	local MEDIA=
@@ -1224,6 +1225,13 @@ is_capable() {
 	if [ -z "$MEDIA" -o -z "$BUS" ] ; then
 		echo "Querying $1 type - unknown type or bus, disabling hdparm/sdparm" >> $OUTPUT
 		return 1
+	fi
+
+	if [ "$BUS" == "scsi" -a "$ASSUME_SCSI_IS_SATA" -ne 0 ] ;then
+		# Treat scsi disks as SATA devices. Unfortunately they are hard
+		# to recognize -- if anybody has a drive and cares to find out
+		# how to recognize them, please enlighten me!
+		BUS=ata
 	fi
 
 	# Now check what capabilities we support for the
