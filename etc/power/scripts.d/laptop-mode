@@ -27,6 +27,9 @@ if [ -w /proc/sys/vm/laptop_mode ]; then
       performance)
         $LMODE "stop"
         ;;
+      resume)
+        /etc/init.d/laptop-mode restart
+        ;;        
     esac
 elif [ -x logger ]; then	
   logger -p daemon.error -t laptop-mode "Laptop-mode support missing in kernel."

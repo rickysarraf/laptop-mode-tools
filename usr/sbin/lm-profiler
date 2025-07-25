@@ -91,15 +91,17 @@ format_params(){
 }
 
 # Detect all processes that have accessed the disk since the last
-# invocation of dmesg. The results are written to a file called
-# "accesses_N", where N is the first parameter of this function.
+# invocation of dmesg. The results are written to files called
+# "write_accesses_N" and "read_accesses_N", where N is the first
+# parameter of this function.
 process_dmesg_diff(){
 	LEFT="$WORKDIR/dmesg_prev"
 	RIGHT="$WORKDIR/dmesg_next"
 	dmesg > $RIGHT
 	if [ -s $LEFT ] && [ -s $RIGHT ]; then
 		# The following command is long and complicated. It does
-		# the following things:
+		# the following things, separately for READ and WRITE
+		# accesses:
 		# 1. Retrieve only new lines, using diff.
 		# 2. Drop the first line -- it is probably a truncated
 		#    version of an earlier line.
@@ -108,24 +110,47 @@ process_dmesg_diff(){
 		# 5. Write process name to output.
 		
 		diff -u $LEFT $RIGHT \
-		|grep '^+.*([0-9]*): \(WRITE\|READ\)' \
-		|sed '1d' \
-		|cut -c 2- \
-		|awk -v FS="(" '{print $1}' \
-		|grep -v `format_params "$IGNORE_PROGRAMS"` \
-		|sort \
-		|uniq \
-		   > $WORKDIR/accesses_$1
+			|grep '^+' \
+			|grep -o '[^[:space:]]*([0-9]*): WRITE' \
+			|sed '1d' \
+			|awk -v FS="(" '{print $1}' \
+			|grep -v `format_params "$IGNORE_PROGRAMS"` \
+			|sort \
+			|uniq \
+			   > $WORKDIR/write_accesses_$1
+
+		diff -u $LEFT $RIGHT \
+			|grep '^+' \
+			|grep -o '[^[:space:]]*([0-9]*): READ' \
+			|sed '1d' \
+			|awk -v FS="(" '{print $1}' \
+			|grep -v `format_params "$IGNORE_PROGRAMS"` \
+			|sort \
+			|uniq \
+			   > $WORKDIR/read_accesses_$1
+
 		mv $RIGHT $LEFT
-		ACCESSES_FOUND=0
-		for ACCESS in $(cat $WORKDIR/accesses_$1) ; do
-			if [ $ACCESSES_FOUND -eq 0 ] ; then
-				echo -en "\r                                                                            \rAccesses at $1/$PROFILE_RUN_LENGTH in run:"
-				ACCESSES_FOUND=1
+		WRITE_ACCESSES_FOUND=0
+		for ACCESS in $(cat $WORKDIR/write_accesses_$1) ; do
+			if [ $WRITE_ACCESSES_FOUND -eq 0 ] ; then
+				echo -en "\r                                                                            \rWrite accesses at $1/$PROFILE_RUN_LENGTH in lm-profiler run:"
+				WRITE_ACCESSES_FOUND=1
 			fi
 			echo -n " $ACCESS"
 		done
-		if [ $ACCESSES_FOUND -ne 0 ] ; then
+		if [ $WRITE_ACCESSES_FOUND -ne 0 ] ; then
+			echo ""
+		fi
+
+		READ_ACCESSES_FOUND=0
+		for ACCESS in $(cat $WORKDIR/read_accesses_$1) ; do
+			if [ $READ_ACCESSES_FOUND -eq 0 ] ; then
+				echo -en "\r                                                                            \rRead accesses at $1/$PROFILE_RUN_LENGTH in lm-profiler run:"
+				READ_ACCESSES_FOUND=1
+			fi
+			echo -n " $ACCESS"
+		done
+		if [ $READ_ACCESSES_FOUND -ne 0 ] ; then
 			echo ""
 		fi
 	else
@@ -173,7 +198,8 @@ SECONDS_DONE=
 echo "Profiling run started."
 dmesg > $WORKDIR/dmesg_prev
 start_profiling
-echo > $WORKDIR/accesses_$SECONDS_DONE
+echo > $WORKDIR/write_accesses_$SECONDS_DONE
+echo > $WORKDIR/read_accesses_$SECONDS_DONE
 SECONDS_DONE=0
 while [ $SECONDS_DONE -le $PROFILE_RUN_LENGTH ] ; do
 	echo -en "\r$SECONDS_DONE seconds elapsed, $(($PROFILE_RUN_LENGTH - $SECONDS_DONE)) remaining.         \b\b\b\b\b\b\b\b\b"
@@ -241,11 +267,11 @@ fi
 
 SECONDS_LEFT=$PROFILE_RUN_LENGTH
 while [ $SECONDS_LEFT -gt 0 ] ; do
-	for SERVICE in `cat $WORKDIR/accesses_$SECONDS_LEFT` ; do
+	for SERVICE in `cat $WORKDIR/*_accesses_$SECONDS_LEFT` ; do
 		if ( echo " $ALREADY_SEEN " | grep -v " $SERVICE " > /dev/null ) ; then
 			CUR_COMPARE_SECONDS=$(($SECONDS_LEFT - $ACTIVITY_INTERVAL_MIN))
 			while [ $CUR_COMPARE_SECONDS -gt $(($SECONDS_LEFT - $ACTIVITY_INTERVAL_MAX)) -a $CUR_COMPARE_SECONDS -gt 0 ] ; do
-				if ( grep "^$SERVICE$" $WORKDIR/accesses_$CUR_COMPARE_SECONDS > /dev/null ) ; then
+				if ( grep "^$SERVICE$" $WORKDIR/*_accesses_$CUR_COMPARE_SECONDS > /dev/null ) ; then
 					if ( echo " $ALREADY_SEEN " | grep -v " $SERVICE " > /dev/null ) ; then
 						echo
 						echo "Program:     \"$SERVICE\""
