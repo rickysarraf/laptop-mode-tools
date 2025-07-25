@@ -26,7 +26,7 @@
 
 # The laptop mode tools version number. Extracted by the installer makefile
 # as well, so don't change the format!
-LMTVERSION=1.21
+LMTVERSION=1.22
 
 # This script is loaded from multiple scripts to set the config defaults
 # and to read the configuration on top of those. Only when the command is
@@ -766,6 +766,18 @@ if [ "$CONTROL_START_STOP" -ne 0 -a -f /var/run/laptop-mode-start-stop-undo-acti
 	   
 fi
 
+
+# Set kernel setting, showing an error if this fails.
+# Parameter 1: sysctl path
+# Parameter 2: the value
+set_sysctl() {
+	echo "Executing: echo $2 > $1" >> $OUTPUT
+	if ! echo "$2" > "$1" ; then
+		echo "SETTING OF KERNEL PARAMETER FAILED: echo $2 \> $1"
+	fi
+}
+
+
 # Adjust kernel settings and mount options (but only if data loss 
 # sensitive features are active)
 if [ "$ACTIVATE_WITH_POSSIBLE_DATA_LOSS" -eq 1 ] ; then
@@ -783,60 +795,45 @@ if [ "$ACTIVATE_WITH_POSSIBLE_DATA_LOSS" -eq 1 ] ; then
 		# This only needs to be set, not reset -- it is only used when
 		# laptop mode is enabled.
 		echo "Adjusting XFS kernel parameters for 2.4 and early 2.6 kernels." >> $OUTPUT
-		echo $XFS_AGE > /proc/sys/vm/pagebuf/lm_flush_age
-		echo $XFS_AGE > /proc/sys/fs/xfs/lm_sync_interval
+		set_sysctl /proc/sys/vm/pagebuf/lm_flush_age  $XFS_AGE
+		set_sysctl /proc/sys/fs/xfs/lm_sync_interval  $XFS_AGE
 	elif [ -f /proc/sys/fs/xfs/lm_age_buffer ] ; then
 		# (A couple of early 2.6 laptop mode patches had these.)
 		# This only needs to be set, not reset -- it is only used when
 		# laptop mode is enabled.
 		echo "Adjusting XFS kernel parameters for early patched 2.6 kernels." >> $OUTPUT
-		echo $XFS_AGE > /proc/sys/fs/xfs/lm_age_buffer
-		echo $XFS_AGE > /proc/sys/fs/xfs/lm_sync_interval
+		set_sysctl /proc/sys/fs/xfs/lm_age_buffer    $XFS_AGE
+		set_sysctl /proc/sys/fs/xfs/lm_sync_interval $XFS_AGE
 	elif [ -f /proc/sys/fs/xfs/age_buffer ] ; then
 		# (2.6.6)
 		# But not for these -- they are also used in normal
 		# operation.
 		echo "Adjusting XFS kernel parameters for 2.6.6 kernel." >> $OUTPUT
-		echo $XFS_AGE > /proc/sys/fs/xfs/age_buffer
-		echo $XFS_AGE > /proc/sys/fs/xfs/sync_interval
+		set_sysctl /proc/sys/fs/xfs/age_buffer       $XFS_AGE 
+		set_sysctl /proc/sys/fs/xfs/sync_interval    $XFS_AGE
 	elif [ -f /proc/sys/fs/xfs/age_buffer_centisecs ] ; then
 		# (2.6.7 upwards)
 		# And not for these either. These are in centisecs,
 		# not USER_HZ, so we have to use $AGE, not $XFS_AGE.
 		echo "Adjusting XFS kernel parameters for >2.6.7 kernel." >> $OUTPUT
-		echo $AGE > /proc/sys/fs/xfs/age_buffer_centisecs
-		echo $AGE > /proc/sys/fs/xfs/xfssyncd_centisecs
-		echo 3000 > /proc/sys/fs/xfs/xfsbufd_centisecs
+		set_sysctl /proc/sys/fs/xfs/age_buffer_centisecs  $AGE
+		set_sysctl /proc/sys/fs/xfs/xfssyncd_centisecs    $AGE
+		set_sysctl /proc/sys/fs/xfs/xfsbufd_centisecs     3000
 	fi
 
 	case "$KLEVEL" in
 		"2.4")
 			echo "Adjusting 2.4 kernel parameters to enable laptop mode." >> $OUTPUT
-			echo 1					> /proc/sys/vm/laptop_mode
-			echo "30 500 0 0 $AGE $AGE 60 20 0"	> /proc/sys/vm/bdflush
+			set_sysctl /proc/sys/vm/laptop_mode   1
+			set_sysctl /proc/sys/vm/bdflush       "30 500 0 0 $AGE $AGE 60 20 0"
 			;;
 		"2.6")
 			echo "Adjusting 2.6 kernel parameters to enable laptop mode." >> $OUTPUT
-			echo "$LM_SECONDS_BEFORE_SYNC"		> /proc/sys/vm/laptop_mode
-
-			if [ "$KMINOR" -ge 13 ] ; then
-				# If we add 2^32 to AGE and then get the same value out, then we're on
-				# a 32-bit architecture. In that case, we should check the bounds of
-				# MAX_LOST_WORK_SECONDS, as kernels 2.6.13 and higher have overflow
-				# issues with that. On 32-bit kernels this write won't have any effect,
-				# on 64-bit kernels, we'll write back the correct value below.
-				echo $(($AGE + 4294967296)) > /proc/sys/vm/dirty_writeback_centisecs
-				if [ "`cat /proc/sys/vm/dirty_writeback_centisecs`" == "$AGE" -a "$LM_BATT_MAX_LOST_WORK_SECONDS" -gt 85899 -o "$LM_AC_MAX_LOST_WORK_SECONDS" -gt 85899 ]  ; then
-					echo "Warning: Setting for MAX_LOST_WORK_SECONDS exceeds 85899 (2^31 / 250)."
-					echo "This does not work on kernels 2.6.13 and higher when running on"
-					echo "a 32-bit architecture."
-				fi
-			fi
-			
-			echo "$AGE"				> /proc/sys/vm/dirty_writeback_centisecs			
-			echo "$AGE"				> /proc/sys/vm/dirty_expire_centisecs
-			echo "$LM_DIRTY_RATIO"			> /proc/sys/vm/dirty_ratio
-			echo "$LM_DIRTY_BACKGROUND_RATIO"	> /proc/sys/vm/dirty_background_ratio
+			set_sysctl /proc/sys/vm/laptop_mode		  "$LM_SECONDS_BEFORE_SYNC"
+			set_sysctl /proc/sys/vm/dirty_writeback_centisecs "$AGE"
+			set_sysctl /proc/sys/vm/dirty_expire_centisecs    "$AGE"
+			set_sysctl /proc/sys/vm/dirty_ratio		  "$LM_DIRTY_RATIO"
+			set_sysctl /proc/sys/vm/dirty_background_ratio    "$LM_DIRTY_BACKGROUND_RATIO"
 			;;
 	esac
 	if [ $CONTROL_MOUNT_OPTIONS -eq 1 ]; then
@@ -920,30 +917,30 @@ else
 	# DEACTIVATE w.r.t. kernel options and mount point settings
 	U_AGE=$((100*$DEF_UPDATE))
 	B_AGE=$((100*$DEF_MAX_AGE))
-	echo 0 > /proc/sys/vm/laptop_mode
+	set_sysctl /proc/sys/vm/laptop_mode 0
 	if [ -f /proc/sys/fs/xfs/age_buffer -a ! -f /proc/sys/fs/xfs/lm_age_buffer ] ; then
 		# These need to be restored, if there are no lm_*.
 		echo "Restoring default XFS settings (pre-centisecs version)." >> $OUTPUT
-		echo $(($XFS_HZ*$DEF_XFS_AGE_BUFFER))	 	> /proc/sys/fs/xfs/age_buffer
-		echo $(($XFS_HZ*$DEF_XFS_SYNC_INTERVAL)) 	> /proc/sys/fs/xfs/sync_interval
+		set_sysctl /proc/sys/fs/xfs/age_buffer    $(($XFS_HZ*$DEF_XFS_AGE_BUFFER))
+		set_sysctl /proc/sys/fs/xfs/sync_interval $(($XFS_HZ*$DEF_XFS_SYNC_INTERVAL))
 	elif [ -f /proc/sys/fs/xfs/age_buffer_centisecs ] ; then
 		# These need to be restored as well.
 		echo "Restoring default XFS settings." >> $OUTPUT
-		echo $((100*$DEF_XFS_AGE_BUFFER))	> /proc/sys/fs/xfs/age_buffer_centisecs
-		echo $((100*$DEF_XFS_SYNC_INTERVAL))	> /proc/sys/fs/xfs/xfssyncd_centisecs
-		echo $((100*$DEF_XFS_BUFD_INTERVAL))	> /proc/sys/fs/xfs/xfsbufd_centisecs
+		set_sysctl /proc/sys/fs/xfs/age_buffer_centisecs  $((100*$DEF_XFS_AGE_BUFFER))
+		set_sysctl /proc/sys/fs/xfs/xfssyncd_centisecs    $((100*$DEF_XFS_SYNC_INTERVAL))
+		set_sysctl /proc/sys/fs/xfs/xfsbufd_centisecs     $((100*$DEF_XFS_BUFD_INTERVAL))
 	fi
 	case "$KLEVEL" in
 		"2.4")
 			echo "Adjusting 2.4 kernel parameters to disable laptop mode." >> $OUTPUT
-			echo "30 500 0 0 $U_AGE $B_AGE 60 20 0"	> /proc/sys/vm/bdflush
+			set_sysctl /proc/sys/vm/bdflush "30 500 0 0 $U_AGE $B_AGE 60 20 0"
 			;;
 		"2.6")
 			echo "Adjusting 2.6 kernel parameters to disable laptop mode." >> $OUTPUT
-			echo "$U_AGE"				> /proc/sys/vm/dirty_writeback_centisecs
-			echo "$B_AGE"				> /proc/sys/vm/dirty_expire_centisecs
-			echo "$NOLM_DIRTY_RATIO"		> /proc/sys/vm/dirty_ratio
-			echo "$NOLM_DIRTY_BACKGROUND_RATIO"	> /proc/sys/vm/dirty_background_ratio
+			set_sysctl /proc/sys/vm/dirty_writeback_centisecs   "$U_AGE"
+			set_sysctl /proc/sys/vm/dirty_expire_centisecs      "$B_AGE"
+			set_sysctl /proc/sys/vm/dirty_ratio		    "$NOLM_DIRTY_RATIO"
+			set_sysctl /proc/sys/vm/dirty_background_ratio	    "$NOLM_DIRTY_BACKGROUND_RATIO"
 			;;
 	esac
 	if [ $CONTROL_MOUNT_OPTIONS -eq 1 ] ; then
@@ -1345,7 +1342,7 @@ if [ $CONTROL_TERMINAL -ne 0 ] ; then
 		POWERDOWN_MINUTES="$BATT_POWERDOWN_MINUTES"
 	fi
 	setterm -blank "$BLANK_MINUTES"
-	settermin -powerdown "$POWERDOWN_MINUTES"
+	setterm -powerdown "$POWERDOWN_MINUTES"
 else
 	echo "CONTROL_TERMINAL is disabled, skipping..." >> $OUTPUT
 fi
