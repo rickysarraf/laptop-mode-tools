@@ -1,4 +1,32 @@
 
+1.32 -- 6 October 2006
+
+    * CPU frequency settings now affect all CPUs instead of just CPU #0.
+    * The init script output now uses LSB logging functionality. (Thanks
+      David Härdeman!)
+    * Original mount options for filesystems were not correctly restored,
+      causing mounts to look like atime when they were actually originally
+      noatime. (Thanks Karl Tomlinson, Remy Blank!)
+    * Calls to "blockdev" now use the full path, in case /sbin is not in the
+      path.
+    * If multiple binaries for "xset" are found, use the first one instead
+      of applying the settings using each binary found. (Thanks Cyrill
+      Helg!)
+    * Correctly figure out screen to apply DPMI settings to. (Thanks Cyrill
+      Helg!)
+    * Increased default HD idle timeout to 20 seconds (from 5 seconds). (I'd
+      appreciate some feedback on good values for this setting!)
+    * Changed restart, reload and force-reload behaviour to forcibly disable
+      and stop laptop mode, remove all stored state files in /var/run, and
+      then enable and start laptop mode again. This is supposed to make
+      things work better when rebooting on Slackware, where users have been
+      instructed to put "/etc/rc.d/init.d/laptop-mode restart" in rc.local.
+    * The FAQ now includes a "date last updated" line.
+    * Fixed terminal powerdown/blanking default values. (Thanks Jose!)
+    * Modprobe CPU frequency governor modules before attempting to set the
+      governor.
+    * Don't redirect blockdev error output to /dev/null.
+
 1.31 -- 17 April 2006
 
     * Removed incorrect assumption that gawk's asort() could be used.

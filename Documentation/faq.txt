@@ -1,5 +1,7 @@
 ****** Laptop Mode and Laptop Mode Tools FAQ ******
 
+Updated: October 6, 2006.
+
 ***** 1. Things You Might Want To Know *****
 
 **** Linux Journal article ****
