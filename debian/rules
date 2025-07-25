@@ -1,8 +1,5 @@
 #!/usr/bin/make -f
 # -*- makefile -*-
-# Based on a sample debian/rules that uses debhelper.
-# GNU copyright 1997 to 1999 by Joey Hess.
-# Modifications Copyright 2008 by Bart Samwel
 
 # Uncomment this to turn on verbose mode.
 #export DH_VERBOSE=1
@@ -12,64 +9,21 @@ include /usr/share/dpkg/pkg-info.mk
 deb_systemdsystemunitdir = $(shell pkg-config --variable=systemdsystemunitdir systemd)
 deb_udevdir = $(shell pkg-config --variable=udevdir udev)
 
-configure: configure-stamp
-configure-stamp:
-	dh_testdir
-	
-	# Nothing to do.
-	
-	touch configure-stamp
-
-
-build: build-arch build-indep
-	
-build-arch: build-stamp
-build-indep: build-stamp
-
-build-stamp: configure-stamp 
-	dh_testdir
-	cp etc/init.d/laptop-mode debian/laptop-mode-tools.laptop-mode.init
-	touch build-stamp
-
-clean:
-	dh_testdir
-	dh_testroot
-	rm -f debian/laptop-mode-tools.laptop-mode.init
-	rm -f build-stamp configure-stamp
-	dh_clean 
-
 DESTDIR=$(CURDIR)/debian/laptop-mode-tools
-
 INSTALL=install -o root -g root
 
-install: build
-	dh_testdir
-	dh_testroot
-	dh_prep
-	dh_installdirs
+%:
+	dh $@
 
-	# Add here commands to install the package into debian/laptop-mode-tools.
+override_dh_auto_configure:
+	dh_auto_configure
+	cp etc/init.d/laptop-mode debian/laptop-mode-tools.laptop-mode.init
+
+override_dh_auto_install:
 	DESTDIR=$(DESTDIR) INSTALL=install MAN_D=/usr/share/man LIB_D=/usr/lib ./install.sh
 
-# Build architecture-independent files here.
-binary-arch: build install
-
-# Build architecture-dependent files here.
-binary-indep: build install
-	dh_testdir
-	dh_testroot
+override_dh_installchangelogs:
 	dh_installchangelogs Documentation/revision-history.txt
-	dh_installdocs
-	dh_installinit --name laptop-mode -- defaults 99
-	dh_installsystemd
-	dh_installman man/*
-	dh_lintian
-	dh_compress
-	dh_fixperms
-	dh_installdeb
-	dh_gencontrol
-	dh_md5sums
-	dh_builddeb
 
-binary: binary-indep binary-arch
-.PHONY: build clean binary-indep binary-arch binary install configure get-orig-source
+override_dh_installinit:
+	dh_installinit --name laptop-mode -- defaults 99
