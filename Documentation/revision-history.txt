@@ -1,3 +1,26 @@
+1.34 -- 28 May 2007
+
+    * Added support for modules. Modules should be executables,
+      and they should be placed in /usr/lib/laptop-mode-tools/modules,
+      /usr/local/lib/laptop-mode-tools/modules, or /etc/laptop-mode/modules.
+      The modules are called directly from the laptop_mode script, and can
+      use all configuration settings from the laptop-mode.conf, plus the
+      ON_AC and ACTIVATE variables.
+    * Added modularized configuration file. The main configuration file still
+      works, but in addition, configuration files in /etc/laptop-mode/conf.d
+      are processed as well. Modules should use modularized configuration
+      files. Module configuration files are loaded after the main configuration
+      file.
+    * The IGNORE_NICE_LOAD setting would only be set for the ondemand
+      governor, while it is also available for some other CPU frequency
+      governors. (Debian BTS #425387)
+    * Silenced error message from modprobe when the CPU frequency
+      governor was not compiled as a module. (Debian BTS #425957)
+    * Included support for setting IPW3945 and IPW2200 power management
+      levels. This feature is implemented as a module, with configuration
+      file /etc/laptop-mode/conf.d/wireless-ipw-power.conf. (Debian BTS
+      #425551)
+
 1.33 -- 19 May 2007
 
     * LSB logging functions fixed. Apparently the stuff that was submitted

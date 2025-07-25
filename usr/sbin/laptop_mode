@@ -7,8 +7,11 @@
 # power management daemon, this script will be automatically called on power
 # state change.
 #
-# Configure laptop mode tools in /etc/laptop-mode/laptop-mode.conf.
-# Read man pages laptop-mode.conf(8) and laptop_mode(8) for more information.
+# Configure laptop mode tools in /etc/laptop-mode/laptop-mode.conf, and in
+# the broken-out config files in /etc/laptop-mode/conf.d.
+#
+# Please consult the manual pages laptop-mode.conf(8) and laptop_mode(8) for
+# additional information.
 #
 # Maintainer:       Bart Samwel (bart@samwel.tk)
 # Project homepage: http://www.samwel.tk/laptop_mode
@@ -27,9 +30,11 @@
 
 #############################################################################
 
+set -a
+
 # The laptop mode tools version number. Extracted by the installer makefile
 # as well, so don't change the format!
-LMTVERSION=1.33
+LMTVERSION=1.34
 
 # This script is loaded from multiple scripts to set the config defaults
 # and to read the configuration on top of those. Only when the command is
@@ -135,6 +140,15 @@ if [ -r /etc/laptop-mode/laptop-mode.conf ] ; then
 else
 	echo $0: Configuration file /etc/laptop-mode/laptop-mode.conf not present or not readable.
 	exit 1
+fi
+if [ -d /etc/laptop-mode/conf.d ] ; then
+	for CONF in /etc/laptop-mode/conf.d/* ; do
+		if [ -r "$CONF" ] ; then
+			. "$CONF"
+		else
+			echo "Warning: Configuration file $CONF is not readable, skipping."
+		fi
+	done
 fi
 
 # Support for old config settings
@@ -279,6 +293,7 @@ if [ "$PARTITIONS" == "" ] ; then
 	PARTITIONS="auto /dev/mapper/*"
 fi
 
+
 # Expand shell wild cards immediately.
 PARTITIONS=$( echo $PARTITIONS )
 TERMINALS=$( echo $TERMINALS )
@@ -382,6 +397,9 @@ case "$KLEVEL" in
 esac
 
 
+
+# Stop exporting everything -- what we do from here is private.
+set +a
 
 if [ "$1" == "--version" ] ; then
 	echo "Laptop Mode Tools $LMTVERSION"
@@ -515,13 +533,13 @@ done
 # Used to display laptop mode state later on. This is the enabled/disabled 
 # state for laptop mode processing, it tells us nothing about whether laptop
 # mode is actually _active_.
-STATE=enabled
+export STATE=enabled
 if [ "$ENABLE_LAPTOP_MODE_ON_BATTERY" -eq 0 -a "$ENABLE_LAPTOP_MODE_ON_AC" -eq 0 -a "$ENABLE_LAPTOP_MODE_WHEN_LID_CLOSED" -eq 0 ] ; then
 	STATE=disabled
 fi
 
 # Determine the power state.
-ON_AC=1
+export ON_AC=1
 
 if [ -d /proc/acpi/ac_adapter ] ; then
 	ADAPTERS_FOUND=0
@@ -562,7 +580,7 @@ fi
 
 
 # Determine whether to activate or deactivate laptop mode.
-ACTIVATE=0
+export ACTIVATE=0
 
 if [ "$ON_AC" -eq 1 ] ; then
 	if [ "$ENABLE_LAPTOP_MODE_ON_AC" -ne 0 ] ; then
@@ -825,6 +843,7 @@ set_sysctl() {
 		echo "SETTING OF KERNEL PARAMETER FAILED: echo $2 \> $1"
 	fi
 }
+export set_sysctl
 
 if [ $CONTROL_CPU_FREQUENCY -eq 1 ] ; then
 	if [ $ON_AC -eq 1 ] ; then
@@ -874,11 +893,11 @@ if [ $CONTROL_CPU_FREQUENCY -eq 1 ] ; then
 			echo "Setting CPU minimum frequency for cpu $THISCPU to $THIS_CPU_MINFREQ." >> $OUTPUT
 			set_sysctl $THISCPU/cpufreq/scaling_min_freq $THIS_CPU_MINFREQ
 			echo "Setting CPU frequency governor for cpu $THISCPU to $THIS_CPU_GOVERNOR." >> $OUTPUT
-			/sbin/modprobe cpufreq_$THIS_CPU_GOVERNOR >> $OUTPUT
+			/sbin/modprobe -q cpufreq_$THIS_CPU_GOVERNOR >> $OUTPUT 2>&1
 			set_sysctl $THISCPU/cpufreq/scaling_governor $THIS_CPU_GOVERNOR
 			if [ -f "$THISCPU/cpufreq/$THIS_CPU_GOVERNOR/ignore_nice_load" ] ; then
 				echo "Setting CPU ignore_nice_load for cpu $THISCPU to $THIS_CPU_IGNORE_NICE_LOAD." >> $OUTPUT
-				set_sysctl $THISCPU/cpufreq/ondemand/ignore_nice_load $THIS_CPU_IGNORE_NICE_LOAD
+				set_sysctl $THISCPU/cpufreq/$THIS_CPU_GOVERNOR/ignore_nice_load $THIS_CPU_IGNORE_NICE_LOAD
 			else
 				echo "Not setting CPU ignore_nice_load for cpu $THISCPU." >> $OUTPUT
 				echo "File $THISCPU/cpufreq/$THIS_CPU_GOVERNOR/ignore_nice_load does not exist." >> $OUTPUT
@@ -1547,7 +1566,7 @@ if [ $CONTROL_START_STOP -eq 1 -a "$STATE" == "enabled" ]; then
 	STOP_DIR="$START_STOP_DIR_PREFIX"-stop
 	if [ -d "$STOP_DIR" ] ; then
 		for SCRIPT in "$STOP_DIR"/* ; do
-			if [ -e $SCRIPT ] ; then
+			if [ -e "$SCRIPT" ] ; then
 				"$SCRIPT" stop
 				# Dereference any links. When people configure
 				# the directories with links and then they remove
@@ -1561,7 +1580,7 @@ if [ $CONTROL_START_STOP -eq 1 -a "$STATE" == "enabled" ]; then
 	fi
 	if [ -d "$START_DIR" ] ; then
 		for SCRIPT in "$START_DIR"/* ; do
-			if [ -e $SCRIPT ] ; then
+			if [ -e "$SCRIPT" ] ; then
 				"$SCRIPT" start
 				LINKTARGET=`readlink -f "$SCRIPT"`
 				sed -i "1i $LINKTARGET stop" /var/run/laptop-mode-start-stop-undo-actions
@@ -1569,6 +1588,19 @@ if [ $CONTROL_START_STOP -eq 1 -a "$STATE" == "enabled" ]; then
 		done
 	fi
 fi
+
+
+# Finally, call laptop-mode-tools modules. The modules can use the settings
+# from the INI files, but they may NOT assume the settings actually exist,
+# as no defaults have been given for them.
+for SCRIPT in /usr/lib/laptop-mode-tools/modules/* /usr/local/lib/laptop-mode-tools/modules/* /etc/laptop-mode/modules/*; do
+	if [ -e "$SCRIPT" ] ; then
+		"$SCRIPT" >> $OUTPUT
+	else
+		echo "Module $SCRIPT is not executable." >> $OUTPUT
+	fi
+done
+
 
 exit 0
 
