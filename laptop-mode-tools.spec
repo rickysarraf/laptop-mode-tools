@@ -3,7 +3,7 @@
 
 Summary: Tools for power savings based on battery/AC status
 Name: laptop-mode-tools
-Version: 1.53
+Version: 1.57
 Release: 1
 License: GPL
 Group: System Environment/Base
@@ -70,6 +70,7 @@ fi
 %doc %{_mandir}/man8/lm-syslog-setup.8
 %config %{_sysconfdir}/acpi/actions/lm_*.sh
 %config %{_sysconfdir}/acpi/events/lm_*
+%config %{_sysconfdir}/udev/rules.d/99-laptop-mode.rules
 %config(noreplace) %{_sysconfdir}/laptop-mode/
 %config %{_initrddir}/laptop-mode
 
@@ -92,16 +93,25 @@ fi
 
 
 %changelog
-* Wed Mar 10 16:09:34 IST 2010 Ritesh Raj Sarraf <rrs@researchut.com> - 1.54-1
+* Sun Feb 27 2011 Ritesh Raj Sarraf <rrs@researchut.com> - 1.57-1
+- Updated to release 1.57.
+
+* Mon Feb 14 2011 Ritesh Raj Sarraf <rrs@researchut.com> - 1.56-1
+- Updated to release 1.56.
+
+* Wed May 26 2010 Ritesh Raj Sarraf <rrs@researchut.com> - 1.55-1
+- Updated to release 1.55.
+
+* Wed Mar 10 2010 Ritesh Raj Sarraf <rrs@researchut.com> - 1.54-1
 - Updated to release 1.54.
 
-* Sat Jan  2 23:42:50 IST 2010 Ritesh Raj Sarraf <rrs@researchut.com> - 1.53-1
+* Sat Jan  2 2010 Ritesh Raj Sarraf <rrs@researchut.com> - 1.53-1
 - Updated to release 1.53.
 
-* Thu Oct  8 14:12:23 IST 2009 Ritesh Raj Sarraf <rrs@researchut.com> - 1.52-1
+* Thu Oct  8 2009 Ritesh Raj Sarraf <rrs@researchut.com> - 1.52-1
 - Updated to release 1.52.
 
-* Tue Sep  1 20:53:28 IST 2009 Ritesh Raj Sarraf <rrs@researchut.com> - 1.51-1
+* Tue Sep  1 2009 Ritesh Raj Sarraf <rrs@researchut.com> - 1.51-1
 - Updated to release 1.51.
 
 * Fri Jul 24 2009 Ritesh Raj Sarraf <rrs@researchut.com> - 1.50-1
