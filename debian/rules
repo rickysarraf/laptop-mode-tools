@@ -8,14 +8,9 @@
 #export DH_VERBOSE=1
 
 include /usr/share/dpkg/pkg-info.mk
-DEB_UPSTREAM_VERSION  = $(shell dpkg-parsechangelog -SVersion | cut -d- -f1)
 
 deb_systemdsystemunitdir = $(shell pkg-config --variable=systemdsystemunitdir systemd)
 deb_udevdir = $(shell pkg-config --variable=udevdir udev)
-
-get-orig-source:
-	uscan --force-download --rename --repack\
-		--download-version=$(DEB_UPSTREAM_VERSION) --destdir=.
 
 configure: configure-stamp
 configure-stamp:
