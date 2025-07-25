@@ -26,7 +26,7 @@
 
 # The laptop mode tools version number. Extracted by the installer makefile
 # as well, so don't change the format!
-LMTVERSION=1.23
+LMTVERSION=1.27
 
 # This script is loaded from multiple scripts to set the config defaults
 # and to read the configuration on top of those. Only when the command is
@@ -67,9 +67,9 @@ LM_DIRTY_BACKGROUND_RATIO=1
 NOLM_DIRTY_BACKGROUND_RATIO=10
 NOLM_DIRTY_RATIO=40
 LM_SECONDS_BEFORE_SYNC=2	
-BATT_CPU_MAXFREQ=fastest
+BATT_CPU_MAXFREQ=medium
 BATT_CPU_MINFREQ=slowest
-BATT_CPU_GOVERNOR=conservative
+BATT_CPU_GOVERNOR=ondemand
 LM_AC_CPU_MAXFREQ=fastest
 LM_AC_CPU_MINFREQ=slowest
 LM_AC_CPU_GOVERNOR=ondemand
@@ -348,7 +348,8 @@ fi
 echo "Laptop Mode Tools $LMTVERSION" >> $OUTPUT
 
 if [ ! -e /proc/sys/vm/laptop_mode ] ; then
-	echo "Kernel is not patched with laptop_mode patch." >&2
+	echo "Kernel does not have support for laptop mode. Please apply the laptop mode" >&2
+	echo "patch or install a newer kernel." >&2
 	exit 1
 fi
 
@@ -541,12 +542,13 @@ fi
 
 if [ "$ENABLE_LAPTOP_MODE_WHEN_LID_CLOSED" -ne 0 ] ; then
 	if [ -f /proc/acpi/button/lid/*/state ] ; then
-        	if ( cat /proc/acpi/button/lid/*/state | grep "closed" ) ; then
+		if ( cat /proc/acpi/button/lid/*/state | grep "closed" ) ; then
 			echo "Setting action to \"start\" because the lid is closed." >> $OUTPUT
 			ACTIVATE=1
-        	fi
+		fi
 	else
-        	echo "Warning: ENABLE_LAPTOP_MODE_WHEN_LID_CLOSED is set, but there is no /proc/acpi/button/lid/.../state!"
+		echo "Warning: ENABLE_LAPTOP_MODE_WHEN_LID_CLOSED is set, but there is no file"
+		echo "/proc/acpi/button/lid/.../state!"
 	fi
 fi
 
@@ -585,7 +587,7 @@ else
 		ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=0
 		for BATT_INFO in /proc/acpi/battery/*/state ; do
 			echo "Checking $BATT_INFO." >> $OUTPUT
-			ACTION="`cat $BATT_INFO | grep charging | cut -c 26-`"
+			ACTION="`cat $BATT_INFO | grep '\(charging\|charged\)' | cut -c 26-`"
 			REMAINING=`cat $BATT_INFO | grep "remaining capacity:" | sed  "s/.* \([0-9][0-9]* \).*/\1/" `
 			if [ -z "$REMAINING" ] ; then
 				echo "Battery does not report remainig capacity. Perhaps it is not present?" >> $OUTPUT
@@ -593,16 +595,16 @@ else
 			fi
 			IN_MAH=0
 			IN_MWH=0
-			if ( cat $BATT_INFO | grep mWh ) ; then
+			if ( cat $BATT_INFO | grep mWh > /dev/null ) ; then
 				IN_MWH=1
-			elif ( cat $BATT_INFO | grep mAh ) ; then
+			elif ( cat $BATT_INFO | grep mAh > /dev/null ) ; then
 	        		IN_MAH=1
 			fi
-			if [ "$ACTION" == "discharging" ] ; then
-				PRESENT_RATE=`cat $BATT_INFO | grep "present rate:" | sed  "s/.* \([0-9][0-9]* \).*/\1/" `
-				if [[ $PRESENT_RATE -ne 0 ]] ; then
+			if [ "$ACTION" == "discharging" -o "$ACTION" == "charged" ] ; then
+				PRESENT_RATE=`cat $BATT_INFO | grep "present rate:" | sed  "s/.* \([0-9][0-9]* \).*/\1/" | sed "s/.* unknown.*/0/" `
+				if [ "$ACTION" == "discharging" -a "$PRESENT_RATE" -ne 0 ] ; then
 					if (($REMAINING * 60 / $PRESENT_RATE >= $MINIMUM_BATTERY_MINUTES)) ; then
-						ENOUGH_CHARGE=0
+						ENOUGH_CHARGE=1
 					fi
 					if (($REMAINING * 60 / $PRESENT_RATE >= $AUTO_HIBERNATION_BATTERY_MINUTES)) ; then
 						ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
@@ -621,14 +623,17 @@ else
 					if [ "$REMAINING" -ge "$AUTO_HIBERNATION_BATTERY_CHARGE_MWH" ] ; then
 						ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
 					fi
+				else
+					echo "ERROR: Failed to determine battery charge. Battery charge units are not in"
+					echo "mWh or mAh."
 				fi
-			else
+			elif [ "$ACTION" == "charging" ] ; then
 				echo "Weird: not on AC but battery is charging???" >> $OUTPUT
 				ENOUGH_CHARGE_TO_PREVENT_HIBERNATION=1
 				ENOUGH_CHARGE=1
 			fi
 		done
-		if [ "$ENABLE_AUTO_HIBERNATION" -ne 0 -a $ENOUGH_CHARGE_TO_PREVENT_HIBERNATION -eq 0 ] ; then
+		if [ "$ENABLE_AUTO_HIBERNATION" -ne 0 -a "$ENOUGH_CHARGE_TO_PREVENT_HIBERNATION" -eq 0 ] ; then
 			echo "None of the batteries have a charge above the auto-hibernation level." >> $OUTPUT
 			echo "Starting hibernation." >> $OUTPUT
 			$HIBERNATE_COMMAND
@@ -687,8 +692,30 @@ else
 	echo "$STATE, not active."
 fi
 
+
+
 # Adjust CPU speed first -- that way, response to a switch to AC power will be faster,
 # while switching to battery will take place while we're taking less power on the whole.
+
+#
+# get_medium_value
+#
+#   Get the medium value from a list of numerical values.
+#   $1 = file containing the list of values
+#
+get_medium_value() {
+	cat "$1" | awk '{split($0,a);n=asort(a);print a[int((n+1)/2)]}'
+}
+
+# Set kernel setting, showing an error if this fails.
+# Parameter 1: sysctl/proc path
+# Parameter 2: the value
+set_sysctl() {
+	echo "Executing: echo $2 > $1" >> $OUTPUT
+	if ! echo "$2" > "$1" ; then
+		echo "SETTING OF KERNEL PARAMETER FAILED: echo $2 \> $1"
+	fi
+}
 
 if [ $CONTROL_CPU_FREQUENCY -eq 1 ] ; then
 	if [ $ON_AC -eq 1 ] ; then
@@ -717,6 +744,12 @@ if [ $CONTROL_CPU_FREQUENCY -eq 1 ] ; then
 			if [ "$CPU_MINFREQ" = 'slowest' ]; then
 				THIS_CPU_MINFREQ=`cat $THISCPU/cpufreq/cpuinfo_min_freq`
 			fi
+			if [ "$CPU_MAXFREQ" = "medium" ] ; then
+				THIS_CPU_MAXFREQ=$(get_medium_value $THISCPU/cpufreq/scaling_available_frequencies)
+			fi
+			if [ "$CPU_MINFREQ" = "medium" ] ; then
+				THIS_CPU_MINFREQ=$(get_medium_value $THISCPU/cpufreq/scaling_available_frequencies)
+			fi
 			if [ "$CPU_MAXFREQ" = "fastest" ] ; then
 				THIS_CPU_MAXFREQ=`cat $THISCPU/cpufreq/cpuinfo_max_freq`
 			fi
@@ -724,15 +757,14 @@ if [ $CONTROL_CPU_FREQUENCY -eq 1 ] ; then
 				THIS_CPU_MINFREQ=`cat $THISCPU/cpufreq/cpuinfo_max_freq`
 			fi
 			echo "Setting CPU maximum frequency for cpu $THISCPU to $THIS_CPU_MAXFREQ." >> $OUTPUT
-			echo $THIS_CPU_MAXFREQ > $THISCPU/cpufreq/scaling_max_freq
+			set_sysctl $THISCPU/cpufreq/scaling_max_freq $THIS_CPU_MAXFREQ
 			echo "Setting CPU minimum frequency for cpu $THISCPU to $THIS_CPU_MINFREQ." >> $OUTPUT
-			echo $THIS_CPU_MINFREQ > $THISCPU/cpufreq/scaling_min_freq
+			set_sysctl $THISCPU/cpufreq/scaling_min_freq $THIS_CPU_MINFREQ
 			echo "Setting CPU frequency governor for cpu $THISCPU to $THIS_CPU_GOVERNOR." >> $OUTPUT
-			echo $THIS_CPU_GOVERNOR > $THISCPU/cpufreq/scaling_governor
+			set_sysctl $THISCPU/cpufreq/scaling_governor $THIS_CPU_GOVERNOR
 		fi
 	done
 fi
-
 
 if [ $CONTROL_CPU_THROTTLING -eq 1 ] ; then
 	if [ $ON_AC -eq 1 ] ; then
@@ -759,7 +791,7 @@ if [ $CONTROL_CPU_THROTTLING -eq 1 ] ; then
 				THIS_CPU_THROTTLING="$CPU_THROTTLING"
 			fi
 			echo "Setting throttling level for cpu $THISCPU to $THIS_CPU_THROTTLING." >> $OUTPUT
-			echo $THIS_CPU_THROTTLING > $THISCPU/throttling
+			set_sysctl $THISCPU/throttling $THIS_CPU_THROTTLING
 		fi
 	done
 fi
@@ -772,16 +804,6 @@ if [ "$CONTROL_START_STOP" -ne 0 -a -f /var/run/laptop-mode-start-stop-undo-acti
 	   
 fi
 
-
-# Set kernel setting, showing an error if this fails.
-# Parameter 1: sysctl path
-# Parameter 2: the value
-set_sysctl() {
-	echo "Executing: echo $2 > $1" >> $OUTPUT
-	if ! echo "$2" > "$1" ; then
-		echo "SETTING OF KERNEL PARAMETER FAILED: echo $2 \> $1"
-	fi
-}
 
 
 # Adjust kernel settings and mount options (but only if data loss 
@@ -1292,7 +1314,7 @@ if [ $CONTROL_SYSLOG_CONF -eq 1 ] ; then
 	fi
 fi
 
-# Setting X-Windows screen standby suspend off timing
+# Setting X screen standby/suspend/powerdown timing
 if [ $CONTROL_DPMS_STANDBY -eq 1 ] ; then
 	if [ $ON_AC -eq 1 ]; then
 		if [ "$ACTIVATE" -eq 1 ]; then
@@ -1321,7 +1343,7 @@ if [ $CONTROL_DPMS_STANDBY -eq 1 ] ; then
 			# but have no idea for some simple solution.
 			w -h | while read -r user tty screen REPLY; do
 				case "$screen" in *:*)
-					echo "Set xwindow DPMI for user $user: $XSET -display $screen dpms $STANDBY $SUSPEND $OFF." >> $OUTPUT
+					echo "Set X11 DPMI for user $user: $XSET -display $screen dpms $STANDBY $SUSPEND $OFF." >> $OUTPUT
 					su $user -c "$XSET -display $screen dpms $STANDBY $SUSPEND $OFF 2>&1" >>$OUTPUT
 				esac
 			done

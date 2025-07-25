@@ -183,13 +183,15 @@ logging packages.
 This option specifies the path to the syslog.conf config file which is to be controlled as a symlink by laptop mode tools.
 
 .IP "\fBCONTROL_DPMS_STANDBY\fP" 10
-When this option is enabled, laptop mode will control the X-Windows DPMS
-standby timeout, i.e., the time after which your screen is blanked.
+When this option is enabled, laptop mode will control the DPMS
+standby timeout for all X displays on the machine that users have logged on to.
+In short, this allows laptop mode to control the time after which your screen
+is blanked.
 
 .IP "\fBBATT_DPMS_STANDBY\fP" 10
 .IP "\fBLM_AC_DPMS_STANDBY\fP" 10
 .IP "\fBNOLM_AC_DPMS_STANDBY\fP" 10
-These options specify the display standby timeouts for X-Windows, in seconds.
+These options specify the display standby timeouts for the X displays, in seconds.
 
 .IP "\fBCONTROL_TERMINAL\fP" 10
 When this option is enabled, laptop mode will control the terminal blanking

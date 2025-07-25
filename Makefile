@@ -12,6 +12,8 @@ version:
 	@echo $(VERSION)
 
 dist:
+	if [ `whoami` == "bsamwel" ] ; then cp ~/public_html/laptop_mode/tools/faq.html Documentation ; fi
+	if [ `whoami` == "bsamwel" ] ; then cp ~/public_html/laptop_mode/tools/revision-history.html Documentation ; fi
 	rm -rf ../dist/laptop-mode-tools-$(VERSION)
 	mkdir -p ../dist/laptop-mode-tools-$(VERSION)
 	cp -a * ../dist/laptop-mode-tools-$(VERSION)

@@ -13,14 +13,14 @@ test -f /usr/sbin/laptop_mode || exit 0
 case $1 in
   start)
     echo -n "Enabling laptop mode: "
-    touch /var/run/laptop-mode-enabled
+    touch /var/run/laptop-mode-enabled        
     /usr/sbin/laptop_mode auto init
     exit 0
     ;;
 
   restart|reload|force-reload)
     set -e
-    echo -n "Restarting laptop mode: "
+    echo -n "Restarting laptop mode: "    
     /usr/sbin/laptop_mode auto init force
     exit 0
     ;;
