@@ -13,6 +13,7 @@ Homepage: https://github.com/rickysarraf/laptop-mode-tools
 
 Package: laptop-mode-tools
 Architecture: all
+Pre-Depends: ${misc:Pre-Depends}
 Depends: ${misc:Depends},
          lsb-release,
          psmisc
