@@ -1,4 +1,4 @@
-laptop-mode-tools (1.74-2) UNRELEASED; urgency=medium
+laptop-mode-tools (1.74-2) unstable; urgency=medium
 
   * Team upload.
   * lintian-overrides: remove due to outdated tag
