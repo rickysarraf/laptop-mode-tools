@@ -4,6 +4,7 @@ Section: utils
 Priority: optional
 Build-Depends: debhelper-compat (= 13),
                pkgconf,
+               procps,
                systemd-dev
 Standards-Version: 4.7.2
 Vcs-Browser: https://salsa.debian.org/debian/laptop-mode-tools
@@ -15,6 +16,7 @@ Architecture: all
 Pre-Depends: ${misc:Pre-Depends}
 Depends: ${misc:Depends},
          lsb-release,
+         procps,
          psmisc
 Recommends: hdparm,
             sdparm,
