@@ -25,32 +25,20 @@ set -e
 
 case "$1" in
   configure)
-    acpi_pid=`pidof acpid || echo 0`
-    if [ ! -z $acpi_pid -a $acpi_pid != 0 ]; then
-      if [ -x /etc/init.d/acpid ]; then
-        invoke-rc.d acpid force-reload || true
-      fi
+    if invoke-rc.d --quiet acpid status >/dev/null; then
+      invoke-rc.d acpid force-reload || true
     fi
 
-    apm_pid=`pidof apmd || echo 0`
-    if [ ! -z $apm_pid -a $apm_pid != 0 ]; then
-      if [ -x /etc/init.d/apmd ]; then
-        invoke-rc.d apmd force-reload || true
-      fi
+    if invoke-rc.d --quiet apmd status >/dev/null; then
+      invoke-rc.d apmd force-reload || true
     fi
 
-    pbbuttonsd_pid=`pidof pbbuttonsd || echo 0`
-    if [ ! -z $pbbuttonsd_pid -a $pbbuttonsd_pid != 0 ]; then
-      if [ -x /etc/init.d/pbbuttonsd ]; then
-        invoke-rc.d pbbuttonsd force-reload || true
-      fi
+    if invoke-rc.d --quiet pbbuttonsd status >/dev/null; then
+      invoke-rc.d pbbuttonsd force-reload || true
     fi
 
-    pmud_pid=`pidof pmud || echo 0`
-    if [ ! -z $pmud_pid -a $pmud_pid != 0 ]; then
-      if [ -x /etc/init.d/pmud ]; then
-        invoke-rc.d pmud force-reload || true
-      fi
+    if invoke-rc.d --quiet pmud status >/dev/null; then
+      invoke-rc.d pmud force-reload || true
     fi
 
   ;;
