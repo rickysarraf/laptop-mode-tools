@@ -1,3 +1,11 @@
+laptop-mode-tools (1.74-2.1) unstable; urgency=medium
+
+  * Non-maintainer upload. (On request of the maintainer)
+  * postinst: use invoke-rc.d instead of pidof and ad-hoc tests
+  * Depend and build depend on procps
+
+ -- Luca Boccassi <bluca@debian.org>  Wed, 18 Feb 2026 10:24:40 +0000
+
 laptop-mode-tools (1.74-2) unstable; urgency=medium
 
   * Team upload.
