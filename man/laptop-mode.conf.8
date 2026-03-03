@@ -363,6 +363,48 @@ You can change it to any level listed in
 (use only the number!). In addition, you can use "maximum" (which is the slowest
 option), "minimum" (full speed) and "medium" (about halfway).
 
+.SS "\fI/etc/laptop-mode/conf.d/amd-pstate.conf\fP"
+
+The amd-pstate module allows you to control the frequency scaling and energy performance 
+preference of modern AMD Zen processors (Zen 2 and newer). 
+
+This module specifically targets systems running the \fBamd_pstate=active\fR kernel driver. 
+This driver operates in \fBActive Mode\fR with \fBEnergy Performance Preference (EPP)\fR, 
+where the hardware makes autonomous scaling decisions based on a performance "hint" 
+provided by the OS.
+
+
+
+.IP "\fBCONTROL_AMD_PSTATE\fP" 10
+Set this to 1 to enable the AMD P-State EPP control module.
+
+.IP "\fBAMD_PSTATE_EPP_ON_AC\fP" 10
+The Energy Performance Preference hint to use when the system is on AC power. Accepted 
+values are: \fBperformance\fR, \fBbalance_performance\fR, \fBbalance_power\fR, and \fBpower\fR.
+
+.IP "\fBAMD_PSTATE_EPP_ON_BAT\fP" 10
+The EPP hint to use when the system is on battery power. \fBbalance_power\fR or \fBpower\fR 
+is recommended to maximize battery life.
+
+
+
+.IP "\fBAMD_PSTATE_BOOST_ON_AC\fP" 10
+Set to 1 to enable Core Performance Boost (CPB/Turbo) on AC power; 0 to disable.
+
+.IP "\fBAMD_PSTATE_BOOST_ON_BAT\fP" 10
+Set to 1 to enable Core Performance Boost on battery; 0 to disable. Disabling boost 
+on battery significantly reduces power draw and heat.
+
+.IP "\fBAMD_PSTATE_OVERRIDE_CPUFREQ\fP" 10
+If set to 1, this module will force the scaling governor to \fBpowersave\fR (required 
+for EPP operation) and suppress the generic \fBcpufreq\fR module to prevent 
+configuration conflicts.
+
+.PP
+.B Note:
+This module requires a Linux kernel version 6.3 or newer and the kernel parameter 
+\fBamd_pstate=active\fR to be present in the boot command line. It also requires 
+\fBCPPC\fR support to be enabled in the system BIOS.
 
 .SS "\fI/etc/laptop-mode/conf.d/sched-smt-power-savings.conf\fP"
 

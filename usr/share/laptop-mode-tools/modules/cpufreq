@@ -52,6 +52,9 @@ get_real_cpu_governor() {
 	echo $GOVERNOR
 }
 
+# Safety check for AMD PSTATE module
+# If active, do not run cpufreq
+if [ "$CONTROL_AMD_PSTATE" -eq 1 ]; then return 0; fi
 
 if [ x$CONTROL_CPU_FREQUENCY = x1 ] || [ x$ENABLE_AUTO_MODULES = x1 -a x$CONTROL_CPU_FREQUENCY = xauto ]; then
 	if [ $ON_AC -eq 1 ] ; then

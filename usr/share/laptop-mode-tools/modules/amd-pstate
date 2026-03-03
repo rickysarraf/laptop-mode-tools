@@ -1,0 +1,50 @@
+#!/bin/bash
+
+# Part of Laptop Mode Tools
+# Module: amd-pstate
+# Author: Gemini AI (for Ritesh Raj Sarraf)
+
+# Check if we are using the active EPP driver
+AMD_PSTATE_STATUS="/sys/devices/system/cpu/amd_pstate/status"
+
+if [ ! -f "$AMD_PSTATE_STATUS" ] || [ "$(cat $AMD_PSTATE_STATUS)" != "active" ]; then
+    log "VERBOSE" "AMD P-State Active driver not detected or not in active mode. Skipping."
+    exit 0
+fi
+
+# Determine settings based on power state
+if [ "$ON_AC" -eq 1 ]; then
+    EPP_VALUE=$AMD_PSTATE_EPP_ON_AC
+    BOOST_VALUE=$AMD_PSTATE_BOOST_ON_AC
+else
+    EPP_VALUE=$AMD_PSTATE_EPP_ON_BAT
+    BOOST_VALUE=$AMD_PSTATE_BOOST_ON_BAT
+fi
+
+# 1. Apply EPP Values (Per-core)
+# We use a glob to hit all logical cores
+for EPP_NODE in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do
+    if [ -f "$EPP_NODE" ]; then
+        log "VERBOSE" "Setting AMD EPP to $EPP_VALUE on $(basename $(dirname $(dirname $EPP_NODE)))"
+        echo "$EPP_VALUE" > "$EPP_NODE"
+    fi
+done
+
+# 2. Apply Core Performance Boost (Global)
+BOOST_NODE="/sys/devices/system/cpu/amd_pstate/cpb_boost"
+if [ -f "$BOOST_NODE" ]; then
+    log "VERBOSE" "Setting AMD CPB Boost to $BOOST_VALUE"
+    echo "$BOOST_VALUE" > "$BOOST_NODE"
+fi
+
+# 3. Handle cpufreq governor conflict
+# If generic cpufreq tries to set "ondemand" while we are in EPP mode,
+# it can cause errors or unnecessary log spam.
+if [ "$AMD_PSTATE_OVERRIDE_CPUFREQ" -eq 1 ]; then
+    log "VERBOSE" "AMD P-State is active. Overriding generic cpufreq governor to 'powersave'."
+    # amd-pstate-epp requires the governor to be 'powersave' or 'performance'
+    # 'powersave' is the standard for EPP control.
+    for GOV_NODE in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+        echo "powersave" > "$GOV_NODE"
+    done
+fi
